@@ -4,13 +4,13 @@ import Foundation
 /// A system-wide keyboard shortcut (⌘⇧Esc), delivered even when another app is
 /// active. Carbon's RegisterEventHotKey needs no Accessibility or Input
 /// Monitoring permission, unlike an event tap. The handler runs on the main thread.
-final class GlobalHotKey {
+public final class GlobalHotKey {
     private var hotKeyRef: EventHotKeyRef?
     private var handlerRef: EventHandlerRef?
     private let action: () -> Void
 
     /// nil if the shortcut is already taken by another app or cannot be registered.
-    init?(keyCode: Int, modifiers: Int, action: @escaping () -> Void) {
+    public init?(keyCode: Int, modifiers: Int, action: @escaping () -> Void) {
         self.action = action
 
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))

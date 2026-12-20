@@ -59,17 +59,10 @@ struct SettingsView: View {
                 SettingsSection(title: "Open quickly") {
                     SettingsRow(
                         symbol: "keyboard",
-                        title: "Shortcut ⌘⇧Esc",
-                        subtitle: "Opens Task Manager from any app. Closing the window keeps it waiting in the background with sampling stopped."
+                        title: "⌘⇧Esc opens Task Manager",
+                        subtitle: hotKeySubtitle
                     ) {
-                        EmptyView()
-                    }
-                    SettingsRow(
-                        symbol: "power",
-                        title: "Open at login",
-                        subtitle: loginSubtitle
-                    ) {
-                        Toggle("", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin))
+                        Toggle("", isOn: Binding(get: { hotKeyWhenQuit }, set: setHotKeyWhenQuit))
                             .labelsHidden()
                             .toggleStyle(.switch)
                     }
@@ -136,25 +129,23 @@ struct SettingsView: View {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     }
 
-    @State private var openAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var loginError: String?
+    @State private var hotKeyWhenQuit = HotKeyLauncher.wanted
+    @State private var hotKeyError: String?
 
-    private var loginSubtitle: String {
-        if let loginError { return loginError }
-        if SMAppService.mainApp.status == .requiresApproval {
-            return "Waiting for approval in System Settings › General › Login Items."
+    private var hotKeySubtitle: String {
+        if let hotKeyError { return "macOS refused: \(hotKeyError)" }
+        if hotKeyWhenQuit, HotKeyLauncher.service.status == .requiresApproval {
+            return "Allow \u{201C}Task Manager\u{201D} in System Settings › General › Login Items."
         }
-        return "Starts hidden at login, so ⌘⇧Esc always works."
+        return hotKeyWhenQuit
+            ? "Works from any app, even after you quit Task Manager. A tiny helper waits for the keys and uses no CPU."
+            : "Works only while Task Manager is open."
     }
 
-    private func setOpenAtLogin(_ on: Bool) {
-        do {
-            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            loginError = nil
-        } catch {
-            loginError = "macOS refused: \(error.localizedDescription)"
-        }
-        openAtLogin = SMAppService.mainApp.status == .enabled
+    private func setHotKeyWhenQuit(_ on: Bool) {
+        HotKeyLauncher.wanted = on
+        hotKeyError = HotKeyLauncher.sync()
+        hotKeyWhenQuit = on
     }
 
     private func detail(for speed: UpdateSpeed) -> String {

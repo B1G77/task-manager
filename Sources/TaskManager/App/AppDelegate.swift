@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import Combine
+import HotKey
 import SwiftUI
 
 extension Notification.Name {
@@ -33,13 +34,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         hotKey = GlobalHotKey(keyCode: kVK_Escape, modifiers: cmdKey | shiftKey) { [weak self] in
             MainActor.assumeIsolated { self?.showMainWindow() }
         }
-        if hotKey == nil { NSLog("Task Manager: ⌘⇧Esc is already used by another app.") }
+        // nil when the helper below already holds ⌘⇧Esc; it then opens this app.
+        // The helper keeps the shortcut working after this app quits.
+        DispatchQueue.global(qos: .utility).async { HotKeyLauncher.sync() }
 
-        if Self.launchedAsLoginItem {
-            enterBackground()
-        } else {
-            showMainWindow()
-        }
+        showMainWindow()
     }
 
     /// Closing the window keeps the app running (so ⌘⇧Esc works) but idle.
@@ -71,13 +70,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         inBackground = true
         SystemMonitor.shared.stop()
         NSApp.setActivationPolicy(.accessory)
-    }
-
-    /// True when macOS opened the app at login (Settings › Open at login).
-    private static var launchedAsLoginItem: Bool {
-        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
-        return event.eventID == kAEOpenApplication
-            && event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
     }
 
     func applicationWillTerminate(_ notification: Notification) {

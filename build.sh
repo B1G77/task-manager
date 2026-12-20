@@ -35,6 +35,12 @@ cp "$BIN/TaskManager" "$APP/Contents/MacOS/TaskManager"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/Resources/Icon.icns" "$APP/Contents/Resources/Icon.icns"
 
+# The ⌘⇧Esc helper, registered with SMAppService.loginItem from inside the app.
+LAUNCHER="$APP/Contents/Library/LoginItems/Task Manager Launcher.app"
+mkdir -p "$LAUNCHER/Contents/MacOS"
+cp "$BIN/TaskManagerLauncher" "$LAUNCHER/Contents/MacOS/TaskManagerLauncher"
+cp "$ROOT/Resources/Launcher/Info.plist" "$LAUNCHER/Contents/Info.plist"
+
 # Ad-hoc signing so the Apple Events prompt (Startup apps tab) has a stable identity
 # to attach the TCC grant to. Without it macOS re-prompts on every launch.
 codesign --force --deep --sign - "$APP"
