@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 /// Mirrors the Windows 11 Task Manager Settings page.
@@ -50,6 +51,25 @@ struct SettingsView: View {
                         subtitle: "Keep the Task Manager window above other windows."
                     ) {
                         Toggle("", isOn: $state.alwaysOnTop)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                    }
+                }
+
+                SettingsSection(title: "Open quickly") {
+                    SettingsRow(
+                        symbol: "keyboard",
+                        title: "Shortcut ⌘⇧Esc",
+                        subtitle: "Opens Task Manager from any app. Closing the window keeps it waiting in the background with sampling stopped."
+                    ) {
+                        EmptyView()
+                    }
+                    SettingsRow(
+                        symbol: "power",
+                        title: "Open at login",
+                        subtitle: loginSubtitle
+                    ) {
+                        Toggle("", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin))
                             .labelsHidden()
                             .toggleStyle(.switch)
                     }
@@ -114,6 +134,27 @@ struct SettingsView: View {
     /// A SwiftPM executable ships no Info.plist, so fall back to a constant.
     private static var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+    }
+
+    @State private var openAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var loginError: String?
+
+    private var loginSubtitle: String {
+        if let loginError { return loginError }
+        if SMAppService.mainApp.status == .requiresApproval {
+            return "Waiting for approval in System Settings › General › Login Items."
+        }
+        return "Starts hidden at login, so ⌘⇧Esc always works."
+    }
+
+    private func setOpenAtLogin(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            loginError = nil
+        } catch {
+            loginError = "macOS refused: \(error.localizedDescription)"
+        }
+        openAtLogin = SMAppService.mainApp.status == .enabled
     }
 
     private func detail(for speed: UpdateSpeed) -> String {

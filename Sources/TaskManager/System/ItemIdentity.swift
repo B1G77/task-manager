@@ -113,6 +113,22 @@ enum IdentityResolver {
         return id
     }
 
+    /// The file whose icon best shows a startup item: the app it belongs to (by
+    /// bundle ID or by location). nil for plain programs and scripts, which get
+    /// the standard program icon.
+    static func iconPath(forStartupPath path: String) -> String? {
+        guard path.hasSuffix(".plist") else {
+            return FileManager.default.fileExists(atPath: path) ? path : nil
+        }
+        let plist = NSDictionary(contentsOfFile: path) as? [String: Any] ?? [:]
+        let associated = (plist["AssociatedBundleIdentifiers"] as? [String]) ?? (plist["AssociatedBundleIdentifiers"] as? String).map { [$0] } ?? []
+        for bundleID in associated {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) { return url.path }
+        }
+        guard let program = plist["Program"] as? String ?? (plist["ProgramArguments"] as? [String])?.first else { return nil }
+        return enclosingApp(of: program)?.path
+    }
+
     static func launchItem(plistPath: String, displayName: String, isService: Bool) -> ItemIdentity {
         let plist = NSDictionary(contentsOfFile: plistPath) as? [String: Any] ?? [:]
         let label = plist["Label"] as? String ?? ((plistPath as NSString).lastPathComponent as NSString).deletingPathExtension

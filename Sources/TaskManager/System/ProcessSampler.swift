@@ -33,6 +33,9 @@ final class ProcessSampler {
     private var staticInfo: [pid_t: StaticInfo] = [:]
     private var deltas: [pid_t: Deltas] = [:]
     private var iconsByPath: [String: NSImage] = [:]
+    /// Parent-app icons for helpers cost ~70 ms in total, so the first frame
+    /// shows the program icon and the next refresh loads the real ones.
+    private var samplesTaken = 0
 
     /// Scratch buffer for the KERN_PROC_ALL snapshot, grown but never shrunk.
     private var procBuffer: [kinfo_proc] = []
@@ -156,11 +159,12 @@ final class ProcessSampler {
                 threads: threads,
                 handles: Self.openFileDescriptors(pid),
                 startTime: info.startTime,
-                icon: app.flatMap { icon(for: $0) }
+                icon: app.flatMap { icon(for: $0) } ?? fallbackIcon(forPath: info.path)
             )
         }
 
         prune(live: live)
+        samplesTaken += 1
         return tree(from: flat)
     }
 
@@ -278,6 +282,23 @@ final class ProcessSampler {
         iconsByPath[path] = image
         return image
     }
+
+    /// For a process that is not a running app: the icon of the app it lives
+    /// inside (helpers, extensions), else the standard program icon, as on Windows.
+    private func fallbackIcon(forPath path: String) -> NSImage {
+        guard let range = path.range(of: ".app/") else { return Self.programIcon }
+        let bundle = String(path[..<range.upperBound].dropLast())   // outermost app
+        if let cached = iconsByPath[bundle] { return cached }
+        // The first snapshot is a CPU baseline and the second is the first frame.
+        guard samplesTaken >= 2 else { return Self.programIcon }
+        // icon(forFile:) is documented as safe on any thread.
+        let image = NSWorkspace.shared.icon(forFile: bundle)
+        iconsByPath[bundle] = image
+        return image
+    }
+
+    /// The standard macOS icon for a program, for rows without a logo of their own.
+    static let programIcon = NSWorkspace.shared.icon(forFile: "/usr/bin/true")
 
     // MARK: - libproc helpers
 

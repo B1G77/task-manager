@@ -161,6 +161,7 @@ final class AppHistoryStore {
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
             image = NSWorkspace.shared.icon(forFile: url.path)
         }
+        image = image ?? ProcessSampler.programIcon
 
         iconCache[bundleID] = image
         return image

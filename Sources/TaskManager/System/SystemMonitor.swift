@@ -176,6 +176,9 @@ final class SystemMonitor: ObservableObject {
         slowTimer?.invalidate()
         slowTimer = nil
         slowRefreshPending = false
+        // The next start takes a fresh CPU baseline instead of averaging over
+        // however long sampling was stopped.
+        firstSampleTaken = false
     }
 
     func refreshNow() {

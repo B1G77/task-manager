@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Combine
 import SwiftUI
 
@@ -8,10 +9,13 @@ extension Notification.Name {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSWindowDelegate {
 
     private var window: NSWindow!
     private var cancellables: Set<AnyCancellable> = []
+    private var hotKey: GlobalHotKey?
+    /// True while the window is closed and sampling is stopped.
+    private var inBackground = false
 
     // MARK: - Lifecycle
 
@@ -25,10 +29,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             }
             .store(in: &cancellables)
 
-        NSApp.activate(ignoringOtherApps: true)
+        // ⌘⇧Esc from any app, like Ctrl+Shift+Esc on Windows.
+        hotKey = GlobalHotKey(keyCode: kVK_Escape, modifiers: cmdKey | shiftKey) { [weak self] in
+            MainActor.assumeIsolated { self?.showMainWindow() }
+        }
+        if hotKey == nil { NSLog("Task Manager: ⌘⇧Esc is already used by another app.") }
+
+        if Self.launchedAsLoginItem {
+            enterBackground()
+        } else {
+            showMainWindow()
+        }
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    /// Closing the window keeps the app running (so ⌘⇧Esc works) but idle.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMainWindow()
+        return true
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        enterBackground()
+    }
+
+    /// Brings the window back from the background, or to the front if it is open.
+    func showMainWindow() {
+        if inBackground {
+            inBackground = false
+            NSApp.setActivationPolicy(.regular)
+            SystemMonitor.shared.start(interval: AppState.shared.updateInterval)
+        }
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        Bench.mark("window ordered front")
+    }
+
+    /// No window, no Dock icon and no sampling: waits for ⌘⇧Esc at no CPU cost.
+    private func enterBackground() {
+        inBackground = true
+        SystemMonitor.shared.stop()
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    /// True when macOS opened the app at login (Settings › Open at login).
+    private static var launchedAsLoginItem: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
+        return event.eventID == kAEOpenApplication
+            && event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+    }
 
     func applicationWillTerminate(_ notification: Notification) {
         SystemMonitor.shared.stop()
@@ -58,9 +108,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         window.center()
         window.setFrameUsingName("TaskManagerMainWindow")
         window.level = AppState.shared.alwaysOnTop ? .floating : .normal
-        window.makeKeyAndOrderFront(nil)
+        window.isReleasedWhenClosed = false
+        window.delegate = self
         self.window = window
-        Bench.mark("window ordered front")
         #if DEBUG
         DebugSnapshot.scheduleIfRequested(window: window)
         #endif

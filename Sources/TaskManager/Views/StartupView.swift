@@ -353,9 +353,20 @@ private struct StartupRowView: View {
         .frame(maxWidth: state.width(spec) == nil ? .infinity : nil, maxHeight: .infinity)
     }
 
+    @MainActor private static var iconCache: [String: NSImage] = [:]
+
+    /// The owning app's logo where there is one, else the program icon.
+    private var icon: NSImage {
+        if let cached = Self.iconCache[row.path] { return cached }
+        let image = IdentityResolver.iconPath(forStartupPath: row.path)
+            .map { NSWorkspace.shared.icon(forFile: $0) } ?? ProcessSampler.programIcon
+        Self.iconCache[row.path] = image
+        return image
+    }
+
     private var nameCell: some View {
         HStack(spacing: 6) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: row.path))
+            Image(nsImage: icon)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 16, height: 16)
