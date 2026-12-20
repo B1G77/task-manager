@@ -72,8 +72,9 @@ macOS has no equivalent of a Windows handle. The open file-descriptor count
 attach permission grants to, so you aren't re-prompted on every launch — but it is not a
 distributable Developer ID signature, which costs $99/year.
 
-This is why macOS shows "could not verify" on first launch, and why you right-click → Open
-once.
+This is why macOS shows "could not verify" on first launch. Allow it once in
+**System Settings → Privacy & Security → Open Anyway** (right-click → Open no longer
+works on current macOS). The app is ad-hoc signed; the disk image is not signed.
 
 ---
 

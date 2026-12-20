@@ -34,7 +34,7 @@ hdiutil create \
 SIZE="$(du -h "$DMG" | cut -f1 | tr -d ' ')"
 echo "Built: $DMG ($SIZE)"
 echo
-echo "NOTE: this DMG is ad-hoc signed, not notarized — shipping a notarized build"
-echo "needs a paid Apple Developer ID. On first launch macOS will show"
-echo "\"Apple could not verify...\"; the user opens it via right-click > Open, or"
-echo "System Settings > Privacy & Security > Open Anyway. The README must say so."
+echo "NOTE: the app is ad-hoc signed and the DMG is unsigned; neither is notarized"
+echo "(that needs a paid Apple Developer ID). On first launch macOS shows"
+echo "\"Apple could not verify...\"; the user allows it in System Settings >"
+echo "Privacy & Security > Open Anyway. The README must say so."

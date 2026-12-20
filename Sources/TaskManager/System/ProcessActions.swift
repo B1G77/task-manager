@@ -40,6 +40,8 @@ enum ProcessActions {
     /// Terminates every descendant before the parent, so children are not
     /// reparented to launchd and left running.
     static func endTree(_ pid: pid_t) -> Bool {
+        // launchd (1) and the kernel (0) parent everything: never walk their trees.
+        guard pid > 1 else { return false }
         var ok = true
         for child in descendants(of: pid).reversed() {
             if !signal(child, SIGTERM) { ok = false }

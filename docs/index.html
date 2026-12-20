@@ -228,8 +228,8 @@ footer p { margin: 6px 0; }
       </div>
       <div>
         <ul class="list">
-          <li><span class="dot"></span><span><b>Power per app</b> — now, and averaged since you opened it.</span></li>
-          <li><span class="dot"></span><span><b>Whole-Mac power draw</b>, battery time left, health and cycles.</span></li>
+          <li><span class="dot"></span><span><b>Power per app</b> — now, and averaged while you watch.</span></li>
+          <li><span class="dot"></span><span><b>Whole-Mac power draw</b> on battery, time left, health and cycles.</span></li>
           <li><span class="dot"></span><span><b>Who keeps your Mac awake</b> — and which program started it.</span></li>
           <li><span class="dot"></span><span><b>Idle wake-ups</b>: the quiet battery drains.</span></li>
         </ul>
@@ -248,10 +248,10 @@ footer p { margin: 6px 0; }
     <div class="grid">
       <div class="card glass"><div class="ico" aria-hidden="true">⌘</div><h3>Opens from anywhere</h3><p><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Esc</kbd> opens it from any app, even after you quit it. A tiny helper waits for the keys and uses no CPU.</p></div>
       <div class="card glass"><div class="ico" aria-hidden="true">ⓘ</div><h3>Know what it is</h3><p>Right-click → Properties explains each process and startup item, and which app it belongs to. No more googling <code>fileproviderd</code>.</p></div>
-      <div class="card glass"><div class="ico green" aria-hidden="true">⚡</div><h3>Light by design</h3><p>Full process list on the first frame, about 0.3 s to open. Sampling stops completely when the window is closed.</p></div>
-      <div class="card glass"><div class="ico warm" aria-hidden="true">◐</div><h3>A heatmap that talks</h3><p>Busy cells turn yellow → red, so the problem finds you. Sort any column, group apps with their helpers.</p></div>
+      <div class="card glass"><div class="ico green" aria-hidden="true">⚡</div><h3>Light by design</h3><p>Opens in about 0.3 s on an M5 MacBook. Process sampling stops when the window is closed.</p></div>
+      <div class="card glass"><div class="ico warm" aria-hidden="true">◐</div><h3>A heatmap that talks</h3><p>Busy cells glow amber, so the problem finds you. Sort any column, group apps with their helpers.</p></div>
       <div class="card glass"><div class="ico" aria-hidden="true">⏻</div><h3>Startup apps &amp; services</h3><p>See what launches at login and what runs in the background — then turn it off or stop it.</p></div>
-      <div class="card glass"><div class="ico green" aria-hidden="true">🔒</div><h3>Safe and private</h3><p>No root helper, no shell injection, no network requests, no analytics. Read every line on GitHub.</p></div>
+      <div class="card glass"><div class="ico green" aria-hidden="true">🔒</div><h3>Safe and private</h3><p>No root helper and no telemetry. Admin actions ask for your password through macOS. Read every line on GitHub.</p></div>
     </div>
     <div class="tabs" style="margin-top:28px" aria-label="Tabs in the app">
       <span>Processes</span><span>Performance</span><span>Energy</span><span>App history</span><span>Startup apps</span><span>Users</span><span>Details</span><span>Services</span>
@@ -284,8 +284,8 @@ open "Task Manager.app"</code></pre>
     <h2>What macOS won't tell any app.</h2>
     <p class="sub">Where a number can't be measured, Task Manager shows nothing instead of a guess.</p>
     <div class="honest">
-      <div class="card glass"><h3>GPU % per process</h3><p>There is no public API for it. The whole-GPU graph is real.</p></div>
-      <div class="card glass"><h3>System processes</h3><p>macOS hides the CPU and energy of processes like <code>WindowServer</code> from normal apps. They show as "—".</p></div>
+      <div class="card glass"><h3>GPU % per process</h3><p>There is no public API for it, so the column reads 0%. The whole-GPU graph is real.</p></div>
+      <div class="card glass"><h3>System processes</h3><p>macOS hides the CPU and energy of root processes like <code>WindowServer</code> from normal apps. Their CPU reads 0% and energy shows "—".</p></div>
     </div>
     <p class="note"><a href="https://github.com/B1G77/task-manager/blob/main/docs/limitations.md">Read the full list →</a></p>
   </section>

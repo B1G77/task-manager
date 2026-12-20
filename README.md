@@ -43,8 +43,8 @@ Activity Monitor tells you *something* is slow. Task Manager tells you **what**,
 
 | You see | Where it comes from |
 |:--|:--|
-| **Power per app, in watts** — now and averaged | `proc_pid_rusage` energy counter (`ri_energy_nj`) |
-| **Whole-Mac power draw** | Battery current × voltage, from the smart battery |
+| **Power per app, in watts** — now and averaged | `proc_pid_rusage` energy counter (`ri_energy_nj`), for processes macOS lets the app read |
+| **Whole-Mac power draw** (on battery) | Battery current × voltage, from the smart battery |
 | **Battery health and cycles** | The same value System Settings shows |
 | **Who keeps your Mac awake** | Power assertions (`caffeinate`, video calls, downloads…) |
 | **Idle wake-ups per second** | Apps that keep waking the CPU drain the battery quietly |
@@ -55,7 +55,7 @@ Activity Monitor tells you *something* is slow. Task Manager tells you **what**,
 
 | Tab | What it shows |
 |:--|:--|
-| **Processes** | Every app and process, grouped, with icons and a heatmap that turns yellow → red as things get busy |
+| **Processes** | Every app and process, grouped, with icons and a heatmap that glows amber as things get busy |
 | **Performance** | Live CPU, memory, disk, network and GPU graphs |
 | **Energy** | Watts per app, battery, sleep blockers — see above |
 | **App history** | How much CPU and network each app has used over time |
@@ -64,7 +64,7 @@ Activity Monitor tells you *something* is slow. Task Manager tells you **what**,
 | **Details** | The dense list: PID, threads, priority |
 | **Services** | Background `launchd` services: start and stop them |
 
-Right-click anything to **End task**, **End process tree**, **Suspend**, **Resume** or open **Properties**.
+Right-click a process to **End task**, **End process tree**, **Suspend**, **Resume** or open **Properties** (the full set is on the Processes tab).
 
 Two window sizes — large and compact — switched with the green button. Built to look like it belongs on macOS Tahoe.
 
@@ -94,10 +94,10 @@ open "Task Manager.app"
 
 This started as a fork of [yatindma/task-manager-for-mac](https://github.com/yatindma/task-manager-for-mac). Before adding anything, it was hardened:
 
-- **No root helper.** The original installed a setuid-root binary that didn't check who called it. It's gone; nothing runs as root.
-- **No shell injection.** Programs are started with argument arrays, never with strings built from system data. The only shell is **Run new task**, where you type the command yourself.
-- **No network, no tracking.** The app itself sends nothing and collects nothing. (**Search online** opens your browser.)
-- **Light on the battery.** It polls less in the background and stops sampling completely when its window is closed.
+- **No root helper.** The original installed a setuid-root binary that didn't check who called it. It's gone. Changing system services or startup items asks for your administrator password each time, through macOS.
+- **Careful with commands.** Programs start with argument arrays; the few administrator commands quote every value. **Run new task** runs exactly what you type.
+- **No telemetry.** The app sends nothing anywhere. App history is kept only on your Mac. (**Search online** opens your browser.)
+- **Light on the battery.** Process sampling stops when the window is closed.
 
 <br>
 
@@ -105,8 +105,8 @@ This started as a fork of [yatindma/task-manager-for-mac](https://github.com/yat
 
 Rather than invent numbers, Task Manager leaves these empty:
 
-- **GPU % per process** — no public API. The whole-GPU graph is real.
-- **System processes** (`WindowServer`, `kernel_task`…) — macOS hides their CPU and energy from normal apps. They show as `—`.
+- **GPU % per process** — no public API, so the column reads 0%. The whole-GPU graph is real.
+- **System processes** (`WindowServer` and other root processes) — macOS hides their CPU and energy from normal apps. CPU reads 0% and energy shows `—`.
 - **Startup impact** — macOS never measures it.
 
 [The full, honest list →](docs/limitations.md)
@@ -117,7 +117,7 @@ Rather than invent numbers, Task Manager leaves these empty:
 
 Swift 6 + SwiftUI + AppKit, built with SwiftPM, **zero third-party dependencies**. Universal binary (Apple silicon + Intel), macOS 26 Tahoe or later. Tested on Apple silicon.
 
-Opens in about 0.3 s, with a full process list on the first frame. Idle, it uses around 3–4 % of one CPU core while the window is open, and nothing when it's closed.
+Measured on an M5 MacBook: the window opens in about 0.3 s, and idle it uses around 3–4 % of one CPU core while open.
 
 <br>
 
