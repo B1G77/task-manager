@@ -223,8 +223,8 @@ struct StartupView: View {
     /// Windows opens the shell Properties sheet; the Finder Info window is the
     /// direct macOS counterpart.
     private func showProperties(_ row: StartupRow) {
-        let escaped = row.path.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
+        let escaped = row.path.replacingOccurrences(of: "\\", with: "\\\\", options: .literal)
+            .replacingOccurrences(of: "\"", with: "\\\"", options: .literal)
         let script = """
         tell application "Finder"
             activate
@@ -255,10 +255,7 @@ enum StartupControl {
         let verb = enabled ? "enable" : "disable"
         let needsAdmin = !plistPath.hasPrefix(NSHomeDirectory())
 
-        try ProcessActions.runNewTask(
-            command: "/bin/launchctl \(verb) \(target)",
-            asAdmin: needsAdmin
-        )
+        try ProcessActions.runTool("/bin/launchctl", [verb, target], asAdmin: needsAdmin)
     }
 
     /// System Events exposes no enabled flag on login items, so Windows'
@@ -301,8 +298,8 @@ enum StartupControl {
     }
 
     private static func escape(_ value: String) -> String {
-        value.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
+        value.replacingOccurrences(of: "\\", with: "\\\\", options: .literal)
+            .replacingOccurrences(of: "\"", with: "\\\"", options: .literal)
     }
 }
 

@@ -115,8 +115,9 @@ final class SystemMonitor: ObservableObject {
 
     /// launchctl / system_profiler / login-item scans are subprocesses costing
     /// seconds between them, and their answers barely move. They run on their own
-    /// queue at this cadence so they can never stall the 1 Hz fast path.
-    private static let slowInterval: TimeInterval = 10
+    /// queue at this cadence so they can never stall the 1 Hz fast path. A minute
+    /// keeps the subprocess churn low on battery; actions call refreshNow().
+    private static let slowInterval: TimeInterval = 60
 
     private let samplers = SamplerSet()
     private let queue = DispatchQueue(label: "com.taskmanager.sampling", qos: .utility)
@@ -125,6 +126,9 @@ final class SystemMonitor: ObservableObject {
     private var slowTimer: Timer?
     private var sampling = false
     private var samplingSlow = false
+    /// An explicit refresh that arrived mid-sample; run once that sample lands, so
+    /// a pre-action snapshot cannot leave the list stale for a whole slow interval.
+    private var slowRefreshPending = false
 
     private init() {}
 
@@ -159,6 +163,7 @@ final class SystemMonitor: ObservableObject {
         timer = nil
         slowTimer?.invalidate()
         slowTimer = nil
+        slowRefreshPending = false
     }
 
     func refreshNow() {
@@ -183,7 +188,10 @@ final class SystemMonitor: ObservableObject {
     }
 
     private func fireSlow() {
-        guard !samplingSlow else { return }
+        guard !samplingSlow else {
+            slowRefreshPending = true
+            return
+        }
         samplingSlow = true
 
         slowQueue.async { [samplers] in
@@ -212,5 +220,9 @@ final class SystemMonitor: ObservableObject {
         users = snapshot.users
         samplingSlow = false
         hasLoadedSlow = true
+        if slowRefreshPending {
+            slowRefreshPending = false
+            fireSlow()
+        }
     }
 }

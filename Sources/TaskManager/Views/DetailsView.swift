@@ -449,8 +449,8 @@ struct DetailsView: View {
     /// macOS has no Windows-style properties sheet; the Finder Info window is the
     /// closest native equivalent.
     private func showProperties(_ path: String) {
-        let escaped = path.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
+        let escaped = path.replacingOccurrences(of: "\\", with: "\\\\", options: .literal)
+            .replacingOccurrences(of: "\"", with: "\\\"", options: .literal)
         let script = """
         tell application "Finder"
             activate

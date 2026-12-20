@@ -37,7 +37,7 @@ final class NetworkSampler {
     private var ethernetLinkSpeeds: [String: Double] = [:]
 
     private let displayNameTTL: TimeInterval = 30
-    private let wifiTTL: TimeInterval = 10
+    private let wifiTTL: TimeInterval = 60
 
     func sample() -> [NetworkStats] {
         refreshDisplayNamesIfNeeded()

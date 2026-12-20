@@ -85,13 +85,71 @@ enum ProcessActions {
         let trimmed = command.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw ProcessActionError.emptyCommand }
 
-        if asAdmin {
+        // A path picked with Browse… is a file name, not shell source: run it as one
+        // argument so spaces or shell characters in the name cannot change the command.
+        let isExistingPath = (trimmed.hasPrefix("/") || trimmed.hasPrefix("~"))
+            && FileManager.default.fileExists(atPath: (trimmed as NSString).expandingTildeInPath)
+
+        if isExistingPath {
+            try runPath((trimmed as NSString).expandingTildeInPath, asAdmin: asAdmin)
+        } else if asAdmin {
             try runAsAdministrator(trimmed)
-        } else if let url = bundleOrFileURL(for: trimmed) {
-            try open(url, command: trimmed)
         } else {
             try runInShell(trimmed)
         }
+    }
+
+    /// Opens or runs one file exactly as named — never parsed as a command line.
+    /// Used for a Browse… selection, whose name may hold spaces or shell characters.
+    static func runPath(_ path: String, asAdmin: Bool) throws {
+        guard FileManager.default.fileExists(atPath: path) else {
+            throw ProcessActionError.launchFailed(path, underlying: "The file no longer exists.")
+        }
+        if asAdmin {
+            try runAsAdministrator(shellQuoted(path))
+        } else if let url = bundleOrFileURL(for: path) {
+            try open(url, command: path)
+        } else {
+            try runExecutable(path, arguments: [])
+        }
+    }
+
+    /// Runs a tool with an argument list, never through a shell string. With
+    /// `asAdmin`, every argument is single-quoted before the privileged shell sees
+    /// it, so labels and paths read from plists cannot inject commands.
+    static func runTool(_ executable: String, _ arguments: [String], asAdmin: Bool) throws {
+        if asAdmin {
+            try runAsAdministrator(([executable] + arguments).map(shellQuoted).joined(separator: " "))
+            return
+        }
+
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: executable)
+        task.arguments = arguments
+        let errPipe = Pipe()
+        task.standardError = errPipe
+        task.standardOutput = Pipe()
+        try task.run()
+        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+        task.waitUntilExit()
+
+        guard task.terminationStatus == 0 else {
+            var message = String(data: errData, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if message.isEmpty {
+                message = "\((executable as NSString).lastPathComponent) exited with status \(task.terminationStatus)."
+            }
+            throw NSError(
+                domain: (executable as NSString).lastPathComponent,
+                code: Int(task.terminationStatus),
+                userInfo: [NSLocalizedDescriptionKey: message]
+            )
+        }
+    }
+
+    /// POSIX shell single-quoting: the only character to handle inside '…' is ' itself.
+    static func shellQuoted(_ value: String) -> String {
+        "'" + value.replacingOccurrences(of: "'", with: "'\\''", options: .literal) + "'"
     }
 
     /// A bare path to an .app, a document, or a folder is opened by Launch
@@ -137,6 +195,22 @@ enum ProcessActions {
         }
     }
 
+    private static func runExecutable(_ path: String, arguments: [String]) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        process.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+
+        do {
+            try process.run()
+        } catch {
+            throw ProcessActionError.launchFailed(path, underlying: error.localizedDescription)
+        }
+    }
+
     private static func runInShell(_ command: String) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -173,10 +247,10 @@ enum ProcessActions {
     }
 
     /// AppleScript string literals only escape backslash and double quote.
-    private static func appleScriptString(_ value: String) -> String {
+    static func appleScriptString(_ value: String) -> String {
         let escaped = value
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\\", with: "\\\\", options: .literal)
+            .replacingOccurrences(of: "\"", with: "\\\"", options: .literal)
         return "\"\(escaped)\""
     }
 

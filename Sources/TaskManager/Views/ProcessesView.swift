@@ -336,7 +336,7 @@ struct ProcessesView: View {
         let script = """
         tell application "Finder"
             activate
-            open information window of (POSIX file "\(path)" as alias)
+            open information window of (POSIX file \(ProcessActions.appleScriptString(path)) as alias)
         end tell
         """
         let process = Process()

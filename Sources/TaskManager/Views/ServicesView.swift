@@ -85,34 +85,8 @@ private enum ServiceControl {
     static func perform(_ action: Action, on service: ServiceRow) throws {
         let domain = ServiceDomain(service)
         let args = arguments(action, service, domain)
-
-        if domain.needsAuthorisation {
-            // A system-domain change requires root; hand it to the privileged path.
-            let quoted = args.map { $0.contains(" ") ? "\"\($0)\"" : $0 }.joined(separator: " ")
-            try ProcessActions.runNewTask(command: "/bin/launchctl \(quoted)", asAdmin: true)
-            return
-        }
-
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/bin/launchctl")
-        task.arguments = args
-        let errPipe = Pipe()
-        task.standardError = errPipe
-        task.standardOutput = Pipe()
-        try task.run()
-        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-        task.waitUntilExit()
-
-        guard task.terminationStatus == 0 else {
-            var message = String(data: errData, encoding: .utf8)?
-                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if message.isEmpty { message = "launchctl exited with status \(task.terminationStatus)." }
-            throw NSError(
-                domain: "launchctl",
-                code: Int(task.terminationStatus),
-                userInfo: [NSLocalizedDescriptionKey: message]
-            )
-        }
+        // A system-domain change requires root; runTool quotes every argument for it.
+        try ProcessActions.runTool("/bin/launchctl", args, asAdmin: domain.needsAuthorisation)
     }
 }
 

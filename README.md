@@ -6,9 +6,9 @@
 
 ### The Windows 11 Task Manager, on your Mac.
 
-[**⬇ Download for macOS**](https://github.com/yatindma/task-manager-for-mac/releases/latest/download/TaskManager.dmg)
-
 <sub>macOS 14+ · Apple Silicon & Intel · Free & open source · No dependencies</sub>
+
+<sub>A hardened fork of [yatindma/task-manager-for-mac](https://github.com/yatindma/task-manager-for-mac): no setuid-root helper, no shell strings built from plist data, slower background polling.</sub>
 
 </div>
 
@@ -24,13 +24,13 @@ This is the actual Task Manager. Same seven tabs. Same colours. Same graphs. On 
 
 ## Get it
 
-1. [**Download the DMG**](https://github.com/yatindma/task-manager-for-mac/releases/latest/download/TaskManager.dmg)
-2. Open it, drag **Task Manager** into **Applications**
-3. **Right-click the app → Open** (just the first time)
+Build it from source (needs Xcode):
 
-> **Why right-click the first time?** macOS blocks apps that haven't paid Apple's $99/year
-> signing fee, and shows a scary "could not verify" box. Right-click → Open tells macOS you
-> trust it. You only do this once. Every line of code is in this repo if you'd rather check.
+```sh
+swift Tools/make-icon.swift /tmp/Icon.iconset && iconutil -c icns /tmp/Icon.iconset -o Resources/Icon.icns
+./build.sh            # universal release build
+open "Task Manager.app"
+```
 
 <br>
 

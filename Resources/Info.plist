@@ -9,7 +9,7 @@
 	<key>CFBundleIconFile</key>
 	<string>Icon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.local.taskmanager</string>
+	<string>io.github.b1g77.taskmanager</string>
 	<key>CFBundleName</key>
 	<string>Task Manager</string>
 	<key>CFBundlePackageType</key>

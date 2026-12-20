@@ -172,6 +172,8 @@ private struct NewTaskSheet: View {
 
     @State private var command = ""
     @State private var asAdmin = false
+    /// The Browse… selection, kept apart from typed text so it is never run as shell source.
+    @State private var browsedPath: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -223,6 +225,7 @@ private struct NewTaskSheet: View {
         panel.prompt = "Open"
         if panel.runModal() == .OK, let url = panel.url {
             command = url.path
+            browsedPath = url.path
         }
     }
 
@@ -230,7 +233,11 @@ private struct NewTaskSheet: View {
         let trimmed = command.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         do {
-            try ProcessActions.runNewTask(command: trimmed, asAdmin: asAdmin)
+            if let browsedPath, command == browsedPath {
+                try ProcessActions.runPath(browsedPath, asAdmin: asAdmin)
+            } else {
+                try ProcessActions.runNewTask(command: trimmed, asAdmin: asAdmin)
+            }
             dismiss()
         } catch {
             TaskCommands.presentFailure(
