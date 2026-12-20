@@ -37,9 +37,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     // MARK: - Window
 
     private func buildWindow() {
-        // Windows 11 Task Manager opens at 1024x700.
+        // Wide enough for the table and the inspector side by side.
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1024, height: 700),
+            contentRect: NSRect(x: 0, y: 0, width: 1240, height: 760),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -60,6 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         window.level = AppState.shared.alwaysOnTop ? .floating : .normal
         window.makeKeyAndOrderFront(nil)
         self.window = window
+        Bench.mark("window ordered front")
+        #if DEBUG
+        DebugSnapshot.scheduleIfRequested(window: window)
+        #endif
     }
 
     // MARK: - Menus

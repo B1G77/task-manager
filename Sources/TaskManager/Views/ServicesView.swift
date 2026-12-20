@@ -248,6 +248,10 @@ struct ServicesView: View {
         }
         .disabled(!running || row.pid == nil)
         Button("Search online") { ProcessActions.searchOnline(row.label) }
+        Button("Properties") {
+            select(row)
+            AppState.shared.showInspector = true
+        }
     }
 
     private var bottomBar: some View {

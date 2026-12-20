@@ -18,58 +18,48 @@ enum WinTheme {
         }
     }
 
+    /// Tahoe dark glass: translucent surfaces over a blurred, tinted backdrop,
+    /// white-alpha text and hairlines, and the system accent as the only colour.
     enum Palette {
-        /// Window background behind the sidebar (sits on top of vibrancy).
-        static let mica = Duo(light: Color(hex: 0xF3F3F3), dark: Color(hex: 0x202020))
-        /// Background of the content card to the right of the sidebar.
-        static let card = Duo(light: Color(hex: 0xFBFBFB), dark: Color(hex: 0x2C2C2C))
-        /// Hairline borders around cards and between table columns.
-        static let border = Duo(light: Color(hex: 0xE5E5E5), dark: Color(hex: 0x3A3A3A))
-        /// Table header background.
-        static let header = Duo(light: Color(hex: 0xF9F9F9), dark: Color(hex: 0x272727))
+        /// Tint laid over the behind-window blur.
+        static let mica = Duo(light: Color(hex: 0xF2F3F7), dark: Color(hex: 0x0B0C10))
+        /// The content panel to the right of the sidebar — translucent, so the glass shows.
+        static let card = Duo(light: Color(white: 1, opacity: 0.55), dark: Color(white: 1, opacity: 0.035))
+        /// Hairlines around panels and between columns.
+        static let border = Duo(light: Color(white: 0, opacity: 0.08), dark: Color(white: 1, opacity: 0.08))
+        /// Table header strip.
+        static let header = Duo(light: Color(white: 0, opacity: 0.025), dark: Color(white: 1, opacity: 0.025))
 
-        static let textPrimary = Duo(light: Color(hex: 0x1B1B1B), dark: Color(hex: 0xFFFFFF))
-        static let textSecondary = Duo(light: Color(hex: 0x5D5D5D), dark: Color(hex: 0xC5C5C5))
+        static let textPrimary = Duo(light: Color(white: 0, opacity: 0.88), dark: Color(white: 1, opacity: 0.93))
+        static let textSecondary = Duo(light: Color(white: 0, opacity: 0.55), dark: Color(white: 1, opacity: 0.56))
 
-        /// Windows accent blue. Dark mode uses the lighter Fluent variant.
-        static let accent = Duo(light: Color(hex: 0x0078D4), dark: Color(hex: 0x4CC2FF))
-        static let rowHover = Duo(light: Color(hex: 0xF0F0F0), dark: Color(hex: 0x383838))
-        static let rowSelected = Duo(light: Color(hex: 0xE1EFFA), dark: Color(hex: 0x33404A))
-        static let gridLine = Duo(light: Color(hex: 0xD6D6D6), dark: Color(hex: 0x3F3F3F))
+        /// The user's macOS accent colour.
+        static let accent = Duo(light: .accentColor, dark: .accentColor)
+        static let rowHover = Duo(light: Color(white: 0, opacity: 0.04), dark: Color(white: 1, opacity: 0.05))
+        static let rowSelected = Duo(light: Color.accentColor.opacity(0.18), dark: Color.accentColor.opacity(0.28))
+        static let gridLine = Duo(light: Color(white: 0, opacity: 0.07), dark: Color(white: 1, opacity: 0.06))
     }
 
-    /// Per-metric graph colours used on the Performance tab.
+    /// Per-metric graph colours on the Performance tab: Apple's system colours.
     enum Graph {
-        static let cpu = Duo(light: Color(hex: 0x0078D4), dark: Color(hex: 0x4CC2FF))
-        static let memory = Duo(light: Color(hex: 0x8764B8), dark: Color(hex: 0xB393E0))
-        static let disk = Duo(light: Color(hex: 0x107C10), dark: Color(hex: 0x4CD964))
-        static let network = Duo(light: Color(hex: 0x0078D4), dark: Color(hex: 0x4CC2FF))
-        static let gpu = Duo(light: Color(hex: 0x0078D4), dark: Color(hex: 0x4CC2FF))
+        static let cpu = Duo(light: Color(hex: 0x007AFF), dark: Color(hex: 0x0A84FF))
+        static let memory = Duo(light: Color(hex: 0xAF52DE), dark: Color(hex: 0xBF5AF2))
+        static let disk = Duo(light: Color(hex: 0x34C759), dark: Color(hex: 0x30D158))
+        static let network = Duo(light: Color(hex: 0x32ADE6), dark: Color(hex: 0x64D2FF))
+        static let gpu = Duo(light: Color(hex: 0xFF9500), dark: Color(hex: 0xFF9F0A))
         /// Opacity of the filled area under a graph line.
-        static let fillOpacity: Double = 0.25
+        static let fillOpacity: Double = 0.22
     }
 
     // MARK: - Heatmap
 
-    /// Windows tints a table cell yellow → orange → red as its load rises.
+    /// A cell's load as a quiet amber wash, stronger as the load rises.
     /// `load` is 0...1; 0 returns clear so idle rows stay flat.
     static func heat(_ load: Double, _ scheme: ColorScheme) -> Color {
         let t = min(max(load, 0), 1)
         guard t > 0.001 else { return .clear }
-
-        let stops: [(Double, UInt32)] = scheme == .dark
-            ? [(0.0, 0x3A3620), (0.35, 0x4D4526), (0.7, 0x5C3A2A), (1.0, 0x6B2C2C)]
-            : [(0.0, 0xFEFBE8), (0.35, 0xFCF3CF), (0.7, 0xFAD7A0), (1.0, 0xF1948A)]
-
-        for i in 0..<(stops.count - 1) {
-            let (t0, c0) = stops[i]
-            let (t1, c1) = stops[i + 1]
-            if t <= t1 {
-                let f = t1 == t0 ? 0 : (t - t0) / (t1 - t0)
-                return Color(hex: c0).blended(to: Color(hex: c1), amount: f)
-            }
-        }
-        return Color(hex: stops[stops.count - 1].1)
+        let amber = scheme == .dark ? Color(hex: 0xFF9F0A) : Color(hex: 0xFF9500)
+        return amber.opacity(0.07 + 0.33 * t)
     }
 
     // MARK: - Metrics
@@ -77,12 +67,12 @@ enum WinTheme {
     enum Metrics {
         static let rowHeight: CGFloat = 28
         static let headerHeight: CGFloat = 34
-        static let sidebarExpandedWidth: CGFloat = 200
-        static let sidebarCollapsedWidth: CGFloat = 48
-        static let sidebarItemHeight: CGFloat = 36
-        static let commandBarHeight: CGFloat = 48
-        static let cardCornerRadius: CGFloat = 8
-        static let cellPadding: CGFloat = 8
+        static let sidebarExpandedWidth: CGFloat = 206
+        static let sidebarCollapsedWidth: CGFloat = 52
+        static let sidebarItemHeight: CGFloat = 32
+        static let commandBarHeight: CGFloat = 58
+        static let cardCornerRadius: CGFloat = 16
+        static let cellPadding: CGFloat = 10
         static let indentPerLevel: CGFloat = 16
     }
 
@@ -90,8 +80,9 @@ enum WinTheme {
         static let row = Font.system(size: 12)
         static let rowEmphasis = Font.system(size: 12, weight: .medium)
         static let columnHeader = Font.system(size: 12)
-        static let sidebarItem = Font.system(size: 13)
+        static let sidebarItem = Font.system(size: 13, weight: .medium)
         static let sectionTitle = Font.system(size: 20, weight: .semibold)
+        static let pageTitle = Font.system(size: 20, weight: .bold)
         static let statValue = Font.system(size: 28, weight: .light)
         static let statLabel = Font.system(size: 11)
         static let mono = Font.system(size: 12, design: .monospaced)
@@ -149,20 +140,6 @@ extension Color {
             green: Double((hex >> 8) & 0xFF) / 255,
             blue: Double(hex & 0xFF) / 255,
             opacity: 1
-        )
-    }
-
-    /// Linear blend towards `other`. `amount` is 0...1.
-    func blended(to other: Color, amount: Double) -> Color {
-        let a = NSColor(self).usingColorSpace(.sRGB) ?? .black
-        let b = NSColor(other).usingColorSpace(.sRGB) ?? .black
-        let f = min(max(amount, 0), 1)
-        return Color(
-            .sRGB,
-            red: Double(a.redComponent + (b.redComponent - a.redComponent) * f),
-            green: Double(a.greenComponent + (b.greenComponent - a.greenComponent) * f),
-            blue: Double(a.blueComponent + (b.blueComponent - a.blueComponent) * f),
-            opacity: Double(a.alphaComponent + (b.alphaComponent - a.alphaComponent) * f)
         )
     }
 }

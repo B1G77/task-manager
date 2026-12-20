@@ -39,6 +39,8 @@ final class AppState: ObservableObject {
     @Published var selectedPID: pid_t?
     @Published var searchText: String = ""
     @Published var sidebarExpanded: Bool = true
+    /// The trailing "what is this?" inspector (Properties, ⌘I).
+    @Published var showInspector: Bool = false
 
     /// The sampling cadence used whenever the monitor is actually running.
     /// Stays at the last non-paused speed while `isPaused` is true, so
@@ -78,7 +80,7 @@ final class AppState: ObservableObject {
         self.tab = storedStart
         self.alwaysOnTop = defaults.bool(forKey: Key.alwaysOnTop)
         self.appearance = defaults.string(forKey: Key.appearance)
-            .flatMap(AppearanceMode.init(rawValue:)) ?? .system
+            .flatMap(AppearanceMode.init(rawValue:)) ?? .dark
 
         let storedInterval = defaults.double(forKey: Key.updateInterval)
         // 0 means "never written"; anything else must be one of the running speeds.

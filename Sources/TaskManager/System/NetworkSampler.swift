@@ -32,7 +32,15 @@ final class NetworkSampler {
     /// to run at the UI's refresh rate, so they are cached and refreshed rarely.
     private var displayNames: [String: (name: String, isWiFi: Bool)] = [:]
     private var displayNamesRefreshed = Date.distantPast
-    private var wifiInfo: [String: (ssid: String, rateMbps: Double)] = [:]
+    /// Written by the background Wi-Fi refresh, read by sample() — hence the lock.
+    private var wifiInfo: [String: (ssid: String, rateMbps: Double)] {
+        get { wifiLock.withLock { _wifiInfo } }
+        set { wifiLock.withLock { _wifiInfo = newValue } }
+    }
+    private var _wifiInfo: [String: (ssid: String, rateMbps: Double)] = [:]
+    private let wifiLock = NSLock()
+    /// One system_profiler run at a time, so a slow one cannot overwrite a newer result.
+    private var wifiRefreshing = false
     private var wifiRefreshed = Date.distantPast
     private var ethernetLinkSpeeds: [String: Double] = [:]
 
@@ -41,7 +49,15 @@ final class NetworkSampler {
 
     func sample() -> [NetworkStats] {
         refreshDisplayNamesIfNeeded()
-        refreshWiFiIfNeeded()
+        // system_profiler SPAirPortDataType takes ~4.5 s; never wait for it.
+        if Date().timeIntervalSince(wifiRefreshed) > wifiTTL, !wifiLock.withLock({ wifiRefreshing }) {
+            wifiRefreshed = Date()
+            wifiLock.withLock { wifiRefreshing = true }
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                self?.refreshWiFi()
+                self?.wifiLock.withLock { self?.wifiRefreshing = false }
+            }
+        }
 
         let interfaces = readInterfaces()
         let now = Date()
@@ -234,10 +250,7 @@ final class NetworkSampler {
     /// The `airport` command-line tool was removed from macOS, and CoreWLAN's
     /// SSID accessors need a location-services entitlement we do not have.
     /// `system_profiler` reports both without any privilege.
-    private func refreshWiFiIfNeeded() {
-        guard Date().timeIntervalSince(wifiRefreshed) > wifiTTL else { return }
-        wifiRefreshed = Date()
-
+    private func refreshWiFi() {
         guard let data = runSystemProfiler(dataType: "SPAirPortDataType"),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let sections = root["SPAirPortDataType"] as? [[String: Any]]

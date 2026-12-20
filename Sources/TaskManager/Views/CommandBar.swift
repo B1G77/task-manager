@@ -72,35 +72,61 @@ struct CommandBar: View {
 
     @State private var showingNewTask = false
 
-    init() {}
+    let title: String
+
+    init(title: String) {
+        self.title = title
+    }
 
     var body: some View {
         HStack(spacing: 8) {
-            Button {
-                showingNewTask = true
-            } label: {
-                Label("Run new task", systemImage: "plus")
-                    .font(WinTheme.Typography.row)
-            }
-            .buttonStyle(CommandButtonStyle())
-
-            if let title = primaryTitle {
-                Button(action: invokePrimary) {
-                    Text(title)
-                        .font(WinTheme.Typography.row)
-                }
-                .buttonStyle(CommandButtonStyle())
-                .disabled(!primaryEnabled)
-            }
+            Text(title)
+                .font(WinTheme.Typography.pageTitle)
+                .foregroundStyle(WinTheme.Palette.textPrimary(scheme))
+                .lineLimit(1)
+                .fixedSize()
 
             Spacer(minLength: 12)
 
             SearchField(text: $state.searchText)
-                .frame(minWidth: 120, maxWidth: 260)
+                .frame(minWidth: 90, maxWidth: 240)
+
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    Button {
+                        showingNewTask = true
+                    } label: {
+                        Label("Run new task", systemImage: "plus")
+                            .labelStyle(.iconOnly)
+                    }
+                    .help("Run new task (⌘N)")
+
+                    if let title = primaryTitle {
+                        Button(action: invokePrimary) {
+                            Text(title)
+                                .foregroundStyle(WinTheme.Palette.textPrimary(scheme).opacity(primaryEnabled ? 1 : 0.4))
+                        }
+                        .disabled(!primaryEnabled)
+                    }
+
+                    Button {
+                        state.showInspector.toggle()
+                    } label: {
+                        Label("Inspector", systemImage: "info.circle")
+                            .labelStyle(.iconOnly)
+                    }
+                    .keyboardShortcut("i", modifiers: .command)
+                    .help("What is this? Show or hide the inspector (⌘I)")
+                }
+                .buttonStyle(.glass)
+                .controlSize(.large)
+            }
+            // Buttons keep their full labels; the search field gives way first.
+            .fixedSize()
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 18)
+        .padding(.trailing, 12)
         .frame(height: WinTheme.Metrics.commandBarHeight)
-        .background(WinTheme.Palette.header(scheme))
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(WinTheme.Palette.border(scheme))
@@ -249,35 +275,6 @@ private struct NewTaskSheet: View {
 
 // MARK: - Chrome
 
-private struct CommandButtonStyle: ButtonStyle {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var hovering = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(
-                WinTheme.Palette.textPrimary(scheme).opacity(isEnabled ? 1 : 0.4)
-            )
-            .padding(.horizontal, 10)
-            .frame(height: 28)
-            .background {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(
-                        configuration.isPressed
-                            ? WinTheme.Palette.rowSelected(scheme)
-                            : (hovering && isEnabled ? WinTheme.Palette.rowHover(scheme) : WinTheme.Palette.card(scheme))
-                    )
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(WinTheme.Palette.border(scheme), lineWidth: 1)
-            }
-            .contentShape(Rectangle())
-            .onHover { hovering = $0 }
-    }
-}
-
 private struct SearchField: View {
     @Binding var text: String
     @Environment(\.colorScheme) private var scheme
@@ -288,7 +285,7 @@ private struct SearchField: View {
                 .font(.system(size: 12))
                 .foregroundStyle(WinTheme.Palette.textSecondary(scheme))
 
-            TextField("Type a name, publisher, or PID", text: $text)
+            TextField("Search name, publisher or PID", text: $text)
                 .textFieldStyle(.plain)
                 .font(WinTheme.Typography.row)
                 .foregroundStyle(WinTheme.Palette.textPrimary(scheme))
@@ -304,15 +301,8 @@ private struct SearchField: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 28)
-        .background {
-            RoundedRectangle(cornerRadius: 4)
-                .fill(WinTheme.Palette.card(scheme))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 4)
-                .strokeBorder(WinTheme.Palette.border(scheme), lineWidth: 1)
-        }
+        .padding(.horizontal, 12)
+        .frame(height: 32)
+        .glassEffect(.regular, in: Capsule())
     }
 }

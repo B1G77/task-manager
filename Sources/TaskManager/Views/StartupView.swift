@@ -198,7 +198,10 @@ struct StartupView: View {
 
         Button("Open file location") { ProcessActions.revealInFinder(row.path) }
         Button("Search online") { ProcessActions.searchOnline(row.name, (row.path as NSString).lastPathComponent) }
-        Button("Properties") { showProperties(row) }
+        Button("Properties") {
+            selectionBridge.selectedStartupID = row.id
+            AppState.shared.showInspector = true
+        }
     }
 
     private func setEnabled(_ enabled: Bool, _ row: StartupRow) {
@@ -218,20 +221,6 @@ struct StartupView: View {
             alert.informativeText = error.localizedDescription
             alert.runModal()
         }
-    }
-
-    /// Windows opens the shell Properties sheet; the Finder Info window is the
-    /// direct macOS counterpart.
-    private func showProperties(_ row: StartupRow) {
-        let escaped = row.path.replacingOccurrences(of: "\\", with: "\\\\", options: .literal)
-            .replacingOccurrences(of: "\"", with: "\\\"", options: .literal)
-        let script = """
-        tell application "Finder"
-            activate
-            open information window of (POSIX file "\(escaped)" as alias)
-        end tell
-        """
-        _ = Shell.run("/usr/bin/osascript", ["-e", script])
     }
 }
 

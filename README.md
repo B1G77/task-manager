@@ -6,7 +6,7 @@
 
 ### The Windows 11 Task Manager, on your Mac.
 
-<sub>macOS 14+ · Apple Silicon & Intel · Free & open source · No dependencies</sub>
+<sub>macOS 26+ · Apple Silicon & Intel · Free & open source · No dependencies</sub>
 
 <sub>A hardened fork of [yatindma/task-manager-for-mac](https://github.com/yatindma/task-manager-for-mac): no setuid-root helper, no shell strings built from plist data, slower background polling.</sub>
 

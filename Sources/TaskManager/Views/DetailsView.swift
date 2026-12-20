@@ -429,8 +429,10 @@ struct DetailsView: View {
         Button("Open file location") { ProcessActions.revealInFinder(row.path) }
             .disabled(row.path.isEmpty)
         Button("Search online") { ProcessActions.searchOnline(row.name) }
-        Button("Properties") { showProperties(row.path) }
-            .disabled(row.path.isEmpty)
+        Button("Properties") {
+            app.selectedPID = row.pid
+            app.showInspector = true
+        }
         Button("Go to service(s)") {
             app.searchText = String(row.pid)
             app.tab = .services
@@ -446,30 +448,9 @@ struct DetailsView: View {
         }
     }
 
-    /// macOS has no Windows-style properties sheet; the Finder Info window is the
-    /// closest native equivalent.
-    private func showProperties(_ path: String) {
-        let escaped = path.replacingOccurrences(of: "\\", with: "\\\\", options: .literal)
-            .replacingOccurrences(of: "\"", with: "\\\"", options: .literal)
-        let script = """
-        tell application "Finder"
-            activate
-            open information window of (POSIX file "\(escaped)" as alias)
-        end tell
-        """
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        task.arguments = ["-e", script]
-        do {
-            try task.run()
-        } catch {
-            ProcessActions.revealInFinder(path)
-        }
-    }
-
     // MARK: Data
 
-    private static func flatten(_ rows: [ProcRow]) -> [ProcRow] {
+    static func flatten(_ rows: [ProcRow]) -> [ProcRow] {
         rows.flatMap { row -> [ProcRow] in
             var out = row
             out.children = []

@@ -179,18 +179,24 @@ struct ProcessesView: View {
             copy.children = sortTree(row.children)
             return copy
         }
-        .sorted(by: precedes)
+        // Equal values (most GPU and idle CPU cells) fall back to name, then PID,
+        // so rows do not swap places on every refresh.
+        .sorted { a, b in
+            if precedes(a, b) { return true }
+            if precedes(b, a) { return false }
+            let byName = a.displayName.localizedCaseInsensitiveCompare(b.displayName)
+            return byName == .orderedSame ? a.pid < b.pid : byName == .orderedAscending
+        }
     }
 
     private func precedes(_ a: ProcRow, _ b: ProcRow) -> Bool {
         let ascending = direction == .ascending
         switch sortColumn {
         case .name:
-            let r = a.displayName.localizedCaseInsensitiveCompare(b.displayName) == .orderedAscending
-            return ascending ? r : !r
+            let order = a.displayName.localizedCaseInsensitiveCompare(b.displayName)
+            return order == (ascending ? .orderedAscending : .orderedDescending)
         case .status:
-            let r = a.status.label < b.status.label
-            return ascending ? r : !r
+            return ascending ? a.status.label < b.status.label : a.status.label > b.status.label
         case .cpu:
             return compare(a.totalCPU, b.totalCPU, ascending)
         case .memory:
@@ -326,22 +332,9 @@ struct ProcessesView: View {
         Button("Open file location") { ProcessActions.revealInFinder(row.path) }
             .disabled(row.path.isEmpty)
         Button("Search online") { ProcessActions.searchOnline(row.name) }
-        Button("Properties") { showProperties(row.path) }
-            .disabled(row.path.isEmpty)
-    }
-
-    /// Finder's Get Info window has no public API, so ask Finder for it directly.
-    private func showProperties(_ path: String) {
-        guard !path.isEmpty else { return }
-        let script = """
-        tell application "Finder"
-            activate
-            open information window of (POSIX file \(ProcessActions.appleScriptString(path)) as alias)
-        end tell
-        """
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = ["-e", script]
-        try? process.run()
+        Button("Properties") {
+            app.selectedPID = row.pid
+            app.showInspector = true
+        }
     }
 }

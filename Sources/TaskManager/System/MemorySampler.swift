@@ -6,15 +6,17 @@ final class MemorySampler {
 
     private var stats = MemoryStats()
     private var hardwareLoaded = false
+    /// system_profiler takes up to seconds; it runs off the sampling path.
+    private let moduleReport = AsyncOnce<String?> { MemorySampler.runSystemProfiler() }
 
     init() {}
 
     func sample() -> MemoryStats {
-        if !hardwareLoaded {
-            stats.totalBytes = sysctlUInt64("hw.memsize") ?? 0
-            loadModuleInfo()
+        if !hardwareLoaded, let report = moduleReport.value {
+            if let report { loadModuleInfo(from: report) }
             hardwareLoaded = true
         }
+        if stats.totalBytes == 0 { stats.totalBytes = sysctlUInt64("hw.memsize") ?? 0 }
 
         readVMStatistics()
         readSwap()
@@ -70,8 +72,7 @@ final class MemorySampler {
 
     /// Speed / form factor / slots come from system_profiler, which takes seconds to
     /// run. It never changes while the machine is up, so it is read exactly once.
-    private func loadModuleInfo() {
-        guard let output = runSystemProfiler() else { return }
+    private func loadModuleInfo(from output: String) {
 
         var speeds: [Int] = []
         var formFactors: [String] = []
@@ -114,7 +115,7 @@ final class MemorySampler {
         }
     }
 
-    private func runSystemProfiler() -> String? {
+    private static func runSystemProfiler() -> String? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
         process.arguments = ["SPMemoryDataType", "-detailLevel", "mini"]

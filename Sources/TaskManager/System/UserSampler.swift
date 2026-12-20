@@ -18,7 +18,7 @@ final class UserSampler {
         let console = consoleUsername()
 
         var totals: [String: (cpu: Double, memory: UInt64, rows: [ProcRow])] = [:]
-        for proc in Self.flatten(processes) {
+        for proc in Self.flatten(ProcessSampler.sortedByKindAndName(processes)) {
             var entry = totals[proc.user] ?? (0, 0, [])
             entry.cpu += proc.cpu
             entry.memory += proc.memoryBytes

@@ -48,7 +48,13 @@ final class ProcessSampler {
         guard mach_timebase_info(&timebase) == KERN_SUCCESS, timebase.denom != 0 else { return 1 }
         return Double(timebase.numer) / Double(timebase.denom)
     }()
-    private let appCache = RunningAppCache()
+    private let appCache = RunningAppCache.shared
+
+    /// Reads running app names on the main thread before the window exists, so the
+    /// first sample never waits on a busy main thread. Icons follow a tick later.
+    @MainActor static func primeRunningApps() {
+        RunningAppCache.shared.primeNamesOnly()
+    }
     private let netRates = NettopRates()
     private let hangProbe = HangProbe()
 
@@ -249,12 +255,18 @@ final class ProcessSampler {
             }
         }
 
-        roots.sort {
+        // Roots stay unsorted: every view that lists them sorts them itself, and an
+        // 800-row localized sort every tick was half the sampler's cost.
+        return roots
+    }
+
+    /// The order the sampler used to return roots in: by kind, then by name.
+    static func sortedByKindAndName(_ rows: [ProcRow]) -> [ProcRow] {
+        rows.sorted {
             $0.kind == $1.kind
                 ? $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
                 : $0.kind < $1.kind
         }
-        return roots
     }
 
     // MARK: - Icons
@@ -316,11 +328,17 @@ final class ProcessSampler {
         return Int(bytes) / MemoryLayout<proc_fdinfo>.stride
     }
 
+    /// A handful of uids own every process; getpwuid is a directory lookup, so cache it.
+    private static var usernames: [uid_t: String] = [:]
+
     private static func username(for uid: uid_t) -> String {
-        if let pw = getpwuid(uid), let name = pw.pointee.pw_name {
-            return String(cString: name)
+        if let cached = usernames[uid] { return cached }
+        var name = String(uid)
+        if let pw = getpwuid(uid), let pwName = pw.pointee.pw_name {
+            name = String(cString: pwName)
         }
-        return String(uid)
+        usernames[uid] = name
+        return name
     }
 
     private static func classify(uid: uid_t, path: String, isRegularApp: Bool) -> ProcKind {
@@ -338,6 +356,8 @@ final class ProcessSampler {
 /// Mirrors NSWorkspace's app list into a lock-protected snapshot the sampler can
 /// read off the main thread. AppKit's own list must only be touched on main.
 private final class RunningAppCache {
+
+    static let shared = RunningAppCache()
 
     struct Info {
         let localizedName: String
@@ -375,6 +395,10 @@ private final class RunningAppCache {
         }
     }
 
+    func primeNamesOnly() {
+        store(Self.read(withIcons: false))
+    }
+
     private func store(_ value: [pid_t: Info]) {
         lock.lock()
         apps = value
@@ -383,14 +407,14 @@ private final class RunningAppCache {
     }
 
     /// Must be called on the main thread — NSWorkspace's app list is main-only.
-    private static func read() -> [pid_t: Info] {
+    private static func read(withIcons: Bool = true) -> [pid_t: Info] {
         var result: [pid_t: Info] = [:]
         for app in NSWorkspace.shared.runningApplications where app.processIdentifier > 0 {
             result[app.processIdentifier] = Info(
                 localizedName: app.localizedName ?? app.bundleURL?.deletingPathExtension().lastPathComponent ?? "",
                 bundlePath: app.bundleURL?.path,
                 isRegular: app.activationPolicy == .regular,
-                icon: app.icon
+                icon: withIcons ? app.icon : nil
             )
         }
         return result

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Windows 11 Fluent NavigationView: hamburger, one row per tab, gear pinned low.
+/// The floating glass navigation panel: collapse toggle, one row per tab, gear pinned low.
 struct Sidebar: View {
     @Binding var showingSettings: Bool
 
@@ -20,12 +20,12 @@ struct Sidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             // Clears the traffic lights, which float over the sidebar vibrancy.
-            Color.clear.frame(height: 28)
+            Color.clear.frame(height: 30)
 
             SidebarButton(
-                symbol: "line.3.horizontal",
+                symbol: "sidebar.left",
                 label: "",
-                tooltip: "Navigation",
+                tooltip: state.sidebarExpanded ? "Collapse sidebar" : "Expand sidebar",
                 selected: false,
                 expanded: state.sidebarExpanded
             ) {
@@ -61,7 +61,7 @@ struct Sidebar: View {
                 showingSettings = true
             }
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 6)
         .padding(.bottom, WinTheme.Metrics.cellPadding)
         .frame(width: width, alignment: .leading)
         // Without this the content pane, which is wider than the window, wins the
@@ -85,20 +85,14 @@ private struct SidebarButton: View {
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(background)
 
-                // Fluent selection treatment: a 3pt accent bar on the leading edge.
-                if selected {
-                    RoundedRectangle(cornerRadius: 1.5)
-                        .fill(WinTheme.Palette.accent(scheme))
-                        .frame(width: 3, height: 16)
-                        .padding(.leading, 3)
-                }
-
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     Image(systemName: symbol)
-                        .font(.system(size: 15))
+                        .font(.system(size: 14, weight: .medium))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(selected ? Color.accentColor : WinTheme.Palette.textPrimary(scheme).opacity(0.8))
                         .frame(width: 20)
                     if expanded && !label.isEmpty {
                         Text(label)
@@ -111,7 +105,7 @@ private struct SidebarButton: View {
                 }
                 .padding(.leading, 10)
                 .padding(.trailing, 8)
-                .foregroundStyle(WinTheme.Palette.textPrimary(scheme))
+                .foregroundStyle(selected ? WinTheme.Palette.textPrimary(scheme) : WinTheme.Palette.textPrimary(scheme).opacity(0.82))
             }
             .frame(height: WinTheme.Metrics.sidebarItemHeight)
             .contentShape(Rectangle())

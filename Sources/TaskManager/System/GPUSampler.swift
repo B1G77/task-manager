@@ -15,6 +15,8 @@ final class GPUSampler {
     private var vramTotals: [String: UInt64] = [:]
     private var profilerNames: [String] = []
     private var profilerLoaded = false
+    /// system_profiler takes hundreds of ms; it runs off the sampling path.
+    private let profilerReport = AsyncOnce<Data?> { GPUSampler.runSystemProfiler(dataType: "SPDisplaysDataType") }
 
     func sample() -> [GPUStats] {
         var result: [GPUStats] = []
@@ -173,10 +175,10 @@ final class GPUSampler {
     }
 
     private func loadProfilerIfNeeded() {
-        guard !profilerLoaded else { return }
+        guard !profilerLoaded, let report = profilerReport.value else { return }
         profilerLoaded = true
 
-        guard let data = runSystemProfiler(dataType: "SPDisplaysDataType"),
+        guard let data = report,
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let entries = root["SPDisplaysDataType"] as? [[String: Any]]
         else { return }
@@ -203,7 +205,7 @@ final class GPUSampler {
         }
     }
 
-    private func runSystemProfiler(dataType: String) -> Data? {
+    private static func runSystemProfiler(dataType: String) -> Data? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
         process.arguments = ["-json", dataType]
