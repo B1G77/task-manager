@@ -71,12 +71,12 @@ draw("Task Manager for Mac",
      .systemFont(ofSize: 68, weight: .bold), .white,
      at: NSPoint(x: 80, y: H - 312))
 
-draw("The Windows 11 Task Manager, on your Mac.",
+draw("See what every app costs your Mac — and your battery.",
      .systemFont(ofSize: 34, weight: .regular),
      NSColor(srgbRed: 0.30, green: 0.76, blue: 1.0, alpha: 1),
      at: NSPoint(x: 80, y: H - 370))
 
-draw("All seven tabs · Live graphs · The heatmap · Native Swift · No dependencies",
+draw("Real watts per app · Liquid Glass · ⌘⇧Esc from anywhere · Free & open source",
      .systemFont(ofSize: 24, weight: .regular),
      NSColor(white: 0.72, alpha: 1),
      at: NSPoint(x: 80, y: H - 418))

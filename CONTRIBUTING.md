@@ -17,8 +17,8 @@ doing it.
 ## Building
 
 ```bash
-git clone https://github.com/yatindma/task-manager-for-mac.git
-cd task-manager-for-mac
+git clone https://github.com/B1G77/task-manager.git
+cd task-manager
 ./build.sh
 open "Task Manager.app"
 ```

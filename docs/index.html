@@ -3,269 +3,297 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Task Manager for Mac — the Windows 11 Task Manager, on macOS</title>
-<meta name="description" content="The Windows 11 Task Manager, running natively on macOS. All seven tabs, the heatmap, live CPU, memory, disk and network graphs. Free, open source, no dependencies.">
-<link rel="canonical" href="https://yatindma.github.io/task-manager-for-mac/">
+<title>Task Manager for Mac — see what every app costs your Mac and your battery</title>
+<meta name="description" content="A native macOS task manager with Liquid Glass design: processes, performance, real watts per app, startup apps and services. Opens with Command-Shift-Escape. Free and open source.">
+<link rel="canonical" href="https://b1g77.github.io/task-manager/">
 <link rel="icon" href="icon-128.png" type="image/png">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d12">
 
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://yatindma.github.io/task-manager-for-mac/">
+<meta property="og:url" content="https://b1g77.github.io/task-manager/">
 <meta property="og:title" content="Task Manager for Mac">
-<meta property="og:description" content="The Windows 11 Task Manager, on your Mac. All seven tabs, the heatmap, live graphs. Free and open source.">
-<meta property="og:image" content="https://yatindma.github.io/task-manager-for-mac/og-image.png">
-<meta property="og:image:width" content="2400">
-<meta property="og:image:height" content="1260">
-<meta property="og:image:alt" content="Task Manager for Mac — the Windows 11 Task Manager running natively on macOS.">
+<meta property="og:description" content="See what every app costs your Mac — and your battery. Real watts per app, Liquid Glass, one ⌘⇧Esc away. Free and open source.">
+<meta property="og:image" content="https://b1g77.github.io/task-manager/og-image.png">
+<meta property="og:image:alt" content="Task Manager for Mac: the Processes tab in dark Liquid Glass.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Task Manager for Mac">
-<meta name="twitter:description" content="The Windows 11 Task Manager, on your Mac.">
-<meta name="twitter:image" content="https://yatindma.github.io/task-manager-for-mac/og-image.png">
+<meta name="twitter:description" content="See what every app costs your Mac — and your battery.">
+<meta name="twitter:image" content="https://b1g77.github.io/task-manager/og-image.png">
 
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Task Manager for Mac",
-  "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "macOS 14.0 or later",
-  "description": "The Windows 11 Task Manager, running natively on macOS. All seven tabs, the heatmap, and live CPU, memory, disk and network graphs.",
-  "url": "https://yatindma.github.io/task-manager-for-mac/",
-  "downloadUrl": "https://github.com/yatindma/task-manager-for-mac/releases/latest/download/TaskManager.dmg",
-  "license": "https://github.com/yatindma/task-manager-for-mac/blob/main/LICENSE",
-  "author": { "@type": "Person", "name": "Yatin Arora" },
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "macOS 26 or later",
+  "description": "A native macOS task manager: processes, performance, real watts per app, startup apps and services.",
+  "url": "https://b1g77.github.io/task-manager/",
+  "downloadUrl": "https://github.com/B1G77/task-manager/releases/latest/download/TaskManager.dmg",
+  "license": "https://github.com/B1G77/task-manager/blob/main/LICENSE",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
 
 <style>
 :root {
-  --bg: #ffffff;
-  --bg-alt: #f5f5f7;
-  --fg: #1d1d1f;
-  --fg-dim: #6e6e73;
-  --accent: #0071e3;
-  --line: #d2d2d7;
-  --radius: 18px;
+  --bg: #0b0d12;
+  --fg: #f5f5f7;
+  --dim: #a1a1aa;
+  --accent: #0a84ff;
+  --accent-2: #64d2ff;
+  --energy: #30d158;
+  --warm: #ff9f0a;
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-hi: rgba(255, 255, 255, 0.10);
+  --edge: rgba(255, 255, 255, 0.12);
+  --radius: 22px;
+  --max: 1120px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000000;
-    --bg-alt: #101010;
-    --fg: #f5f5f7;
-    --fg-dim: #a1a1a6;
-    --accent: #4cc2ff;
-    --line: #29292b;
-  }
-}
-:root[data-theme="light"] {
-  --bg: #ffffff; --bg-alt: #f5f5f7; --fg: #1d1d1f;
-  --fg-dim: #6e6e73; --accent: #0071e3; --line: #d2d2d7;
-}
-:root[data-theme="dark"] {
-  --bg: #000000; --bg-alt: #101010; --fg: #f5f5f7;
-  --fg-dim: #a1a1a6; --accent: #4cc2ff; --line: #29292b;
-}
-
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
-  font-size: 17px;
-  line-height: 1.5;
+  font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
-img { max-width: 100%; height: auto; display: block; }
-a { color: var(--accent); text-decoration: none; }
+/* The app's backdrop: deep blue light behind frosted panels. */
+body::before {
+  content: "";
+  position: fixed; inset: -20vh -10vw auto;
+  height: 120vh;
+  background:
+    radial-gradient(40% 40% at 20% 10%, rgba(10, 132, 255, 0.28), transparent 70%),
+    radial-gradient(35% 35% at 85% 20%, rgba(100, 210, 255, 0.16), transparent 70%),
+    radial-gradient(45% 40% at 50% 85%, rgba(48, 209, 88, 0.08), transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+a { color: var(--accent-2); text-decoration: none; }
 a:hover { text-decoration: underline; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; border-radius: 8px; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 
-.wrap { max-width: 980px; margin: 0 auto; padding: 0 22px; }
-
-.hero { text-align: center; padding: 100px 0 0; }
-.hero .icon { width: 104px; height: 104px; margin: 0 auto 28px; }
-h1 {
-  margin: 0 0 16px;
-  font-size: clamp(40px, 7vw, 68px);
-  line-height: 1.05;
-  letter-spacing: -0.025em;
-  font-weight: 700;
-}
-.sub {
-  margin: 0 auto 34px;
-  max-width: 600px;
-  font-size: clamp(19px, 2.4vw, 25px);
-  line-height: 1.35;
-  color: var(--fg-dim);
-  letter-spacing: -0.01em;
-}
-.cta {
-  display: inline-block;
-  background: var(--accent);
-  color: #fff;
-  font-size: 17px;
-  font-weight: 500;
-  padding: 13px 32px;
-  border-radius: 980px;
-  transition: opacity .2s;
-}
-.cta:hover { opacity: .85; text-decoration: none; }
-.trust { margin: 18px 0 0; font-size: 13px; color: var(--fg-dim); }
-.trust a { color: var(--fg-dim); text-decoration: underline; }
-
-.shot { margin-top: 60px; }
-.shot-frame {
-  border: 1px solid var(--line);
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--bg-alt);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 80px rgba(0, 0, 0, 0.45);
 }
-.shot-frame img { display: block; width: 100%; height: auto; }
 
-section { padding: 96px 0 0; }
-section + section { border-top: 1px solid var(--line); margin-top: 96px; }
-h2 {
-  margin: 0 0 18px;
-  font-size: clamp(28px, 3.6vw, 40px);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 700;
+/* Nav */
+nav {
+  position: sticky; top: 12px; z-index: 10;
+  margin: 12px auto 0; max-width: var(--max);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px 10px 18px;
+  border-radius: 999px;
 }
-section > p { max-width: 660px; color: var(--fg-dim); font-size: 19px; margin: 0; }
-section > p strong { color: var(--fg); font-weight: 600; }
+nav .brand { display: flex; align-items: center; gap: 10px; color: var(--fg); font-weight: 600; }
+nav .brand img { width: 28px; height: 28px; }
+nav .links { display: flex; gap: 6px; align-items: center; }
+nav .links a { color: var(--dim); font-size: 15px; padding: 6px 12px; border-radius: 999px; }
+nav .links a:hover { color: var(--fg); background: var(--glass-hi); text-decoration: none; }
+@media (max-width: 640px) { nav .links a.opt { display: none; } }
+@media (max-width: 1180px) { nav { margin: 12px 12px 0; } .shot.wrap { margin-left: 12px; margin-right: 12px; padding: 6px; } }
 
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(228px, 1fr));
-  gap: 1px; background: var(--line);
-  border: 1px solid var(--line); border-radius: var(--radius);
-  overflow: hidden; margin-top: 44px;
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 13px 22px; border-radius: 999px;
+  font-weight: 600; font-size: 16px; color: #fff;
+  background: linear-gradient(180deg, #2b95ff, var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 30px rgba(10, 132, 255, 0.35);
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-.tab { background: var(--bg); padding: 26px 24px; }
-.tab h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
-.tab p { margin: 0; font-size: 15px; color: var(--fg-dim); line-height: 1.45; }
+.btn:hover { text-decoration: none; transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 14px 36px rgba(10,132,255,.45); }
+.btn.ghost { background: var(--glass-hi); box-shadow: inset 0 0 0 1px var(--edge); }
+nav .links a.btn { padding: 8px 16px; font-size: 14px; color: #fff; }
+nav .links a.btn:hover { background: linear-gradient(180deg, #2b95ff, var(--accent)); }
+.keys { white-space: nowrap; }
 
-.limits { list-style: none; padding: 0; margin: 34px 0 0; max-width: 660px; }
-.limits li { padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
-.limits li:first-child { border-top: 1px solid var(--line); }
-.limits b { font-weight: 600; }
-.limits span { color: var(--fg-dim); }
-
-details { border-bottom: 1px solid var(--line); max-width: 720px; }
-details:first-of-type { border-top: 1px solid var(--line); margin-top: 34px; }
-summary {
-  padding: 20px 0; cursor: pointer; font-size: 17px; font-weight: 500;
-  list-style: none; display: flex; justify-content: space-between; gap: 16px;
+/* Hero */
+.hero { text-align: center; padding: 96px 24px 40px; }
+.hero img.icon { width: 112px; height: 112px; filter: drop-shadow(0 20px 40px rgba(10, 132, 255, 0.35)); }
+h1 {
+  font-size: clamp(34px, 7vw, 76px); line-height: 1.04; letter-spacing: -0.035em;
+  margin: 20px auto 18px; max-width: 900px; font-weight: 700;
 }
-summary::-webkit-details-marker { display: none; }
-summary::after { content: "+"; color: var(--fg-dim); font-weight: 400; font-size: 22px; line-height: 1; }
-details[open] summary::after { content: "\2212"; }
-details p { margin: 0 0 22px; color: var(--fg-dim); font-size: 16px; max-width: 640px; }
+h1 .grad { background: linear-gradient(90deg, var(--accent-2), var(--accent) 50%, var(--energy)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lede { font-size: clamp(18px, 2.2vw, 22px); color: var(--dim); max-width: 680px; margin: 0 auto 32px; }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.meta { margin-top: 16px; color: var(--dim); font-size: 14px; }
+kbd {
+  font: 600 0.85em -apple-system, sans-serif; padding: 2px 7px; border-radius: 6px;
+  background: var(--glass-hi); border: 1px solid var(--edge); border-bottom-width: 2px;
+}
 
-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em; background: var(--bg-alt); padding: 2px 6px; border-radius: 5px; }
+.shot { margin: 56px auto 0; padding: 10px; max-width: 1180px; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 14px; }
+
+/* Sections */
+section.wrap { padding-top: 120px; }
+.eyebrow { color: var(--accent-2); font-weight: 600; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+h2 { font-size: clamp(30px, 4.4vw, 48px); line-height: 1.1; letter-spacing: -0.025em; margin: 10px 0 16px; }
+.sub { color: var(--dim); font-size: 19px; max-width: 680px; margin: 0 0 36px; }
+
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+.card { padding: 26px; }
+.card h3 { margin: 12px 0 6px; font-size: 19px; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--dim); font-size: 15.5px; }
+.ico {
+  width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  background: rgba(10, 132, 255, 0.18); color: var(--accent-2); font-size: 20px;
+}
+.ico.green { background: rgba(48, 209, 88, 0.16); color: var(--energy); }
+.ico.warm { background: rgba(255, 159, 10, 0.16); color: var(--warm); }
+
+.energy { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; align-items: end; }
+@media (max-width: 900px) { .energy { grid-template-columns: 1fr; } }
+.energy .shot { margin: 16px 0 0; grid-column: 1 / -1; }
+.energy .sub { margin-bottom: 0; }
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.list li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; color: var(--dim); }
+.list li b { color: var(--fg); font-weight: 600; }
+.dot { width: 10px; height: 10px; margin-top: 9px; border-radius: 50%; background: var(--energy); box-shadow: 0 0 12px var(--energy); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.tabs span { padding: 8px 14px; border-radius: 999px; background: var(--glass); border: 1px solid var(--edge); font-size: 15px; }
+
+.steps { counter-reset: s; display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .steps { grid-template-columns: 1fr; } }
+.steps .card::before {
+  counter-increment: s; content: counter(s);
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 15px;
+}
 pre {
-  background: var(--bg-alt); border: 1px solid var(--line); border-radius: 12px;
-  padding: 18px 20px; overflow-x: auto; font-size: 14px; max-width: 660px; margin: 34px 0 0;
+  margin: 20px 0 0; padding: 20px 22px; overflow-x: auto;
+  font: 14px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: #e5e5ea;
 }
-pre code { background: none; padding: 0; }
+.note { color: var(--dim); font-size: 15px; margin-top: 16px; }
 
-footer {
-  border-top: 1px solid var(--line); margin-top: 96px;
-  padding: 40px 0 60px; font-size: 13px; color: var(--fg-dim); text-align: center;
-}
-footer a { color: var(--fg-dim); }
+.honest { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .honest { grid-template-columns: 1fr; } }
+
+footer { padding: 96px 0 48px; color: var(--dim); font-size: 14px; text-align: center; }
 footer p { margin: 6px 0; }
 </style>
 </head>
 <body>
 
-<main class="wrap">
+<nav class="glass" aria-label="Main">
+  <a class="brand" href="#top"><img src="icon-128.png" alt="" width="28" height="28">Task Manager</a>
+  <div class="links">
+    <a class="opt" href="#energy">Energy</a>
+    <a class="opt" href="#features">Features</a>
+    <a class="opt" href="#install">Install</a>
+    <a href="https://github.com/B1G77/task-manager">GitHub</a>
+    <a class="btn" href="https://github.com/B1G77/task-manager/releases/latest/download/TaskManager.dmg">Download</a>
+  </div>
+</nav>
 
-  <div class="hero">
-    <img class="icon" src="icon.png" width="104" height="104" alt="">
-    <h1>Task Manager for Mac</h1>
-    <p class="sub">The Windows 11 Task Manager. Same seven tabs, same heatmap, same graphs — running natively on your Mac.</p>
-    <a class="cta" href="https://github.com/yatindma/task-manager-for-mac/releases/latest/download/TaskManager.dmg">Download for macOS</a>
-    <p class="trust">Free and open source · macOS 14+ · Apple Silicon and Intel · <a href="https://github.com/yatindma/task-manager-for-mac">Source on GitHub</a></p>
-
-    <div class="shot">
-      <div class="shot-frame">
-        <img src="screenshot-processes.png" width="2580" height="1720"
-             alt="Task Manager on macOS showing the Processes tab sorted by CPU, with the CPU and Memory columns heat-mapped yellow to red.">
-      </div>
+<main id="top">
+  <header class="hero wrap">
+    <img class="icon" src="icon.png" alt="Task Manager app icon" width="112" height="112">
+    <h1>See what every app costs your Mac <span class="grad">— and your battery.</span></h1>
+    <p class="lede">Processes, performance, real watts per app, startup apps and services, in a native Liquid Glass window that opens from anywhere with <span class="keys"><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Esc</kbd></span>.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/B1G77/task-manager/releases/latest/download/TaskManager.dmg">Download for macOS</a>
+      <a class="btn ghost" href="https://github.com/B1G77/task-manager">View source</a>
     </div>
+    <p class="meta">Free &amp; open source · macOS 26 Tahoe or later · Apple silicon &amp; Intel · No tracking</p>
+  </header>
+
+  <div class="shot glass wrap">
+    <img src="screenshot-processes.png" width="2720" height="1680"
+         alt="The Processes tab: apps, background processes and macOS processes with CPU, memory, disk, network, GPU and power columns, in dark Liquid Glass.">
   </div>
 
-  <section>
-    <h2>You already know how to use it</h2>
-    <p>That is the entire point. If you spend your week on Windows and your weekend on a Mac, Activity Monitor makes you translate every instinct you have — different words, different layout, no heatmap. <strong>Here the columns, the right-click menu, the sort order and the colours are the ones your hands already expect.</strong></p>
-
-    <div class="tabs">
-      <div class="tab"><h3>Processes</h3><p>The grouped tree, and the heatmap running yellow to red as things heat up.</p></div>
-      <div class="tab"><h3>Performance</h3><p>Live CPU, memory, disk, network and GPU graphs, on the Windows grid.</p></div>
-      <div class="tab"><h3>App history</h3><p>CPU time and network per app, accumulated across days.</p></div>
-      <div class="tab"><h3>Startup apps</h3><p>Everything that launches at login. Switch it off.</p></div>
-      <div class="tab"><h3>Users</h3><p>Who is signed in, and what they are running.</p></div>
-      <div class="tab"><h3>Details</h3><p>The dense list — PID, threads, priority, path.</p></div>
-      <div class="tab"><h3>Services</h3><p>launchd daemons and agents, the macOS equivalent.</p></div>
+  <section id="energy" class="wrap">
+    <div class="energy">
+      <div>
+        <div class="eyebrow">Energy</div>
+        <h2>Real watts, not a vague score.</h2>
+        <p class="sub">Activity Monitor shows an "energy impact" number. Task Manager reads the kernel's own energy counter and shows what each app really draws.</p>
+      </div>
+      <div>
+        <ul class="list">
+          <li><span class="dot"></span><span><b>Power per app</b> — now, and averaged since you opened it.</span></li>
+          <li><span class="dot"></span><span><b>Whole-Mac power draw</b>, battery time left, health and cycles.</span></li>
+          <li><span class="dot"></span><span><b>Who keeps your Mac awake</b> — and which program started it.</span></li>
+          <li><span class="dot"></span><span><b>Idle wake-ups</b>: the quiet battery drains.</span></li>
+        </ul>
+      </div>
+      <div class="shot glass">
+        <img src="screenshot-energy.png" width="2210" height="366"
+             alt="Energy cards: battery 9% with 55 minutes left, whole-Mac power draw 15.3 watts, battery health 100% with 73 cycles, Low Power Mode off.">
+      </div>
     </div>
   </section>
 
-  <section>
-    <h2>Three things it cannot do</h2>
-    <p>macOS publishes no API for these. Rather than show a number that looks right and is not, it shows nothing.</p>
-    <ul class="limits">
-      <li><b>GPU % per process</b> — <span>the overall GPU graph is live; the per-app column reads 0. Activity Monitor does not have it either.</span></li>
-      <li><b>Startup impact</b> — <span>macOS never measures it.</span></li>
-      <li><b>Set affinity</b> — <span>no such control exists on macOS. The menu item is visibly disabled, not quietly hidden.</span></li>
-    </ul>
-    <p style="margin-top:30px"><a href="limitations.html">The full honest list →</a></p>
+  <section id="features" class="wrap">
+    <div class="eyebrow">Features</div>
+    <h2>Everything you reach for when the fans spin up.</h2>
+    <p class="sub">Built for the moment something is wrong — and for understanding what is running on your Mac at all.</p>
+    <div class="grid">
+      <div class="card glass"><div class="ico" aria-hidden="true">⌘</div><h3>Opens from anywhere</h3><p><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Esc</kbd> opens it from any app, even after you quit it. A tiny helper waits for the keys and uses no CPU.</p></div>
+      <div class="card glass"><div class="ico" aria-hidden="true">ⓘ</div><h3>Know what it is</h3><p>Right-click → Properties explains each process and startup item, and which app it belongs to. No more googling <code>fileproviderd</code>.</p></div>
+      <div class="card glass"><div class="ico green" aria-hidden="true">⚡</div><h3>Light by design</h3><p>Full process list on the first frame, about 0.3 s to open. Sampling stops completely when the window is closed.</p></div>
+      <div class="card glass"><div class="ico warm" aria-hidden="true">◐</div><h3>A heatmap that talks</h3><p>Busy cells turn yellow → red, so the problem finds you. Sort any column, group apps with their helpers.</p></div>
+      <div class="card glass"><div class="ico" aria-hidden="true">⏻</div><h3>Startup apps &amp; services</h3><p>See what launches at login and what runs in the background — then turn it off or stop it.</p></div>
+      <div class="card glass"><div class="ico green" aria-hidden="true">🔒</div><h3>Safe and private</h3><p>No root helper, no shell injection, no network requests, no analytics. Read every line on GitHub.</p></div>
+    </div>
+    <div class="tabs" style="margin-top:28px" aria-label="Tabs in the app">
+      <span>Processes</span><span>Performance</span><span>Energy</span><span>App history</span><span>Startup apps</span><span>Users</span><span>Details</span><span>Services</span>
+    </div>
+    <div class="shot glass" style="margin-top:40px">
+      <img src="screenshot-performance.png" width="2720" height="1680" loading="lazy"
+           alt="The Performance tab: a live CPU graph with utilisation, process, thread and handle counts, uptime, cores and caches.">
+    </div>
   </section>
 
-  <section>
-    <h2>Questions</h2>
-
-    <details>
-      <summary>Why does macOS say it cannot verify the app?</summary>
-      <p>Because it is not notarized, which needs a paid Apple Developer account. Right-click the app → <b>Open</b> → <b>Open</b>. Once only, then it launches normally forever. Every line of source is on GitHub if you would rather build it yourself.</p>
-    </details>
-
-    <details>
-      <summary>Why does it ask for my password?</summary>
-      <p>Only if you want it to. macOS hides CPU for processes you do not own — about one in five, including <code>WindowServer</code> and <code>kernel_task</code>. A 150-line helper reads those stats, and installing it setuid-root takes your password once. It answers exactly two questions and never runs a command. It is the same mechanism <code>/bin/ps</code> has used for decades. Decline it and everything else still works.</p>
-    </details>
-
-    <details>
-      <summary>Does it slow my Mac down?</summary>
-      <p>It uses roughly 0.8% of an eight-core Mac while open, and nothing at all when closed — there is no menu bar agent and no background daemon.</p>
-    </details>
-
-    <details>
-      <summary>Why do the numbers differ from Activity Monitor?</summary>
-      <p>Windows normalises CPU across all your cores, so the column maxes out at 100%. Activity Monitor reports per-core, so one busy process can read 800% on an eight-core Mac. This app follows Windows. If a number differs by roughly your core count, that is why.</p>
-    </details>
-
-    <details>
-      <summary>Does it work on Intel?</summary>
-      <p>Yes. Apple Silicon and Intel, macOS 14 and later. Nothing is tuned to one chip.</p>
-    </details>
+  <section id="install" class="wrap">
+    <div class="eyebrow">Install</div>
+    <h2>Three steps, one time.</h2>
+    <p class="sub">The app is free and not notarized — notarization needs a paid Apple Developer account — so macOS asks you to confirm once.</p>
+    <div class="steps">
+      <div class="card glass"><h3>Download</h3><p><a href="https://github.com/B1G77/task-manager/releases/latest/download/TaskManager.dmg">TaskManager.dmg</a>, then drag Task Manager to Applications.</p></div>
+      <div class="card glass"><h3>Open it</h3><p>macOS says <em>"Apple could not verify…"</em>. Click <b>Done</b>.</p></div>
+      <div class="card glass"><h3>Allow it</h3><p><b>System Settings → Privacy &amp; Security</b>, scroll down, click <b>Open Anyway</b>.</p></div>
+    </div>
+    <p class="note">Prefer not to trust a download? Build it yourself in a minute (needs Xcode 26):</p>
+    <pre class="glass"><code>git clone https://github.com/B1G77/task-manager.git
+cd task-manager
+swift Tools/make-icon.swift /tmp/Icon.iconset &amp;&amp; iconutil -c icns /tmp/Icon.iconset -o Resources/Icon.icns
+./build.sh
+open "Task Manager.app"</code></pre>
   </section>
 
-  <section>
-    <h2>Or build it yourself</h2>
-    <pre><code>git clone https://github.com/yatindma/task-manager-for-mac.git
-cd task-manager-for-mac
-./build.sh</code></pre>
-    <p style="margin-top:26px">Swift 6 and SwiftUI, about 5 MB. No packages to install, nothing to configure, zero third-party dependencies. You will need Xcode present — <code>build.sh</code> finds it on its own.</p>
+  <section class="wrap">
+    <div class="eyebrow">Honest by default</div>
+    <h2>What macOS won't tell any app.</h2>
+    <p class="sub">Where a number can't be measured, Task Manager shows nothing instead of a guess.</p>
+    <div class="honest">
+      <div class="card glass"><h3>GPU % per process</h3><p>There is no public API for it. The whole-GPU graph is real.</p></div>
+      <div class="card glass"><h3>System processes</h3><p>macOS hides the CPU and energy of processes like <code>WindowServer</code> from normal apps. They show as "—".</p></div>
+    </div>
+    <p class="note"><a href="https://github.com/B1G77/task-manager/blob/main/docs/limitations.md">Read the full list →</a></p>
   </section>
-
 </main>
 
 <footer class="wrap">
-  <p>MIT licensed · <a href="https://github.com/yatindma/task-manager-for-mac">GitHub</a> · <a href="https://github.com/yatindma/task-manager-for-mac/issues">Report an issue</a></p>
-  <p>Not affiliated with Microsoft or Apple.</p>
+  <p>Built on <a href="https://github.com/yatindma/task-manager-for-mac">Task Manager for Mac</a> by Yatin Arora (MIT), hardened and redesigned in this fork.</p>
+  <p><a href="https://github.com/B1G77/task-manager">GitHub</a> · <a href="https://github.com/B1G77/task-manager/issues">Report an issue</a> · <a href="https://github.com/B1G77/task-manager/blob/main/LICENSE">MIT License</a></p>
 </footer>
 
 </body>

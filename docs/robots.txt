@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yatindma.github.io/task-manager-for-mac/sitemap.xml
+Sitemap: https://b1g77.github.io/task-manager/sitemap.xml
