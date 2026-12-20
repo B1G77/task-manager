@@ -302,7 +302,9 @@ struct DetailsView: View {
         let flat = DetailsView.flatten(monitor.processes)
         let query = app.searchText.trimmingCharacters(in: .whitespaces)
         let filtered = query.isEmpty ? flat : flat.filter { matches($0, query) }
-        return filtered.sorted(by: ordered)
+        // @State is read once here, not once per comparison.
+        let column = sortColumn, ascending = sortDirection == .ascending
+        return filtered.sorted { ordered($0, $1, column, ascending) }
     }
 
     var body: some View {
@@ -465,10 +467,10 @@ struct DetailsView: View {
             || String(row.pid) == query
     }
 
-    private func ordered(_ a: ProcRow, _ b: ProcRow) -> Bool {
-        let ascending = sortDirection == .ascending
+    private func ordered(_ a: ProcRow, _ b: ProcRow, _ column: DetailColumn, _ ascending: Bool) -> Bool {
         func text(_ lhs: String, _ rhs: String) -> Bool {
-            let result = lhs.localizedCaseInsensitiveCompare(rhs)
+            // Non-localized: this runs ~8,000 times per refresh on the main thread.
+            let result = lhs.compare(rhs, options: .caseInsensitive)
             if result == .orderedSame { return a.pid < b.pid }
             return ascending ? result == .orderedAscending : result == .orderedDescending
         }
@@ -477,7 +479,7 @@ struct DetailsView: View {
             return ascending ? lhs < rhs : lhs > rhs
         }
 
-        switch sortColumn {
+        switch column {
         case .name: return text(a.name, b.name)
         case .pid: return number(Double(a.pid), Double(b.pid))
         case .status: return text(a.status.label, b.status.label)

@@ -23,7 +23,9 @@ public final class GlobalHotKey {
         guard installed == noErr else { return nil }
 
         let id = EventHotKeyID(signature: OSType(0x544D_4752), id: 1)   // 'TMGR'
-        let registered = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), id, GetApplicationEventTarget(), 0, &hotKeyRef)
+        // Exclusive: fails when another process already holds the shortcut, instead
+        // of succeeding and then never receiving the key.
+        let registered = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), id, GetApplicationEventTarget(), OptionBits(kEventHotKeyExclusive), &hotKeyRef)
         guard registered == noErr else {
             RemoveEventHandler(handlerRef)
             return nil

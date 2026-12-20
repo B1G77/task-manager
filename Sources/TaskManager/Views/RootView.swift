@@ -23,7 +23,7 @@ struct RootView: View {
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
             VStack(spacing: 0) {
-                CommandBar(title: showingSettings ? "Settings" : state.tab.rawValue)
+                CommandBar(title: showingSettings ? "Settings" : state.tab.rawValue, showsActions: !showingSettings)
                 content
             }
             .background(WinTheme.Palette.card(scheme))

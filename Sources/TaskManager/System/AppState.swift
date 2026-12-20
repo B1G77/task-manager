@@ -41,6 +41,8 @@ final class AppState: ObservableObject {
     @Published var sidebarExpanded: Bool = true
     /// The trailing "what is this?" inspector (Properties, ⌘I).
     @Published var showInspector: Bool = false
+    /// Why ⌘⇧Esc works only while the app is open, if it does; shown in Settings.
+    @Published var hotKeyMessage: String?
 
     /// The sampling cadence used whenever the monitor is actually running.
     /// Stays at the last non-paused speed while `isPaused` is true, so

@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private var window: NSWindow!
     private var cancellables: Set<AnyCancellable> = []
     private var hotKey: GlobalHotKey?
+    /// A newer reconcileHotKey() call makes the callbacks of older ones stale.
+    private var hotKeyGeneration = 0
     /// True while the window is closed and sampling is stopped.
     private var inBackground = false
 
@@ -30,13 +32,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             }
             .store(in: &cancellables)
 
-        // ⌘⇧Esc from any app, like Ctrl+Shift+Esc on Windows.
-        hotKey = GlobalHotKey(keyCode: kVK_Escape, modifiers: cmdKey | shiftKey) { [weak self] in
-            MainActor.assumeIsolated { self?.showMainWindow() }
-        }
-        // nil when the helper below already holds ⌘⇧Esc; it then opens this app.
-        // The helper keeps the shortcut working after this app quits.
-        DispatchQueue.global(qos: .utility).async { HotKeyLauncher.sync() }
+        // ⌘⇧Esc from any app, like Ctrl+Shift+Esc on Windows. The helper owns it
+        // and keeps it working after this app quits.
+        reconcileHotKey()
 
         showMainWindow()
     }
@@ -53,6 +51,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         enterBackground()
     }
 
+    /// Sets up the helper, then makes sure someone holds ⌘⇧Esc: the helper when
+    /// it runs, else this app itself (helper off, disabled or failed to start).
+    func reconcileHotKey(enableIfDisabled: Bool = false) {
+        hotKeyGeneration += 1
+        let generation = hotKeyGeneration
+        hotKey = nil   // let go, so the helper can register the key exclusively
+        HotKeyLauncher.sync(enableIfDisabled: enableIfDisabled) { [weak self] error in
+            // The helper takes the key within moments of starting.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                MainActor.assumeIsolated {
+                    guard let self, generation == self.hotKeyGeneration else { return }
+                    AppState.shared.hotKeyMessage = error
+                    if !HotKeyLauncher.helperRunning, self.hotKey == nil {
+                        self.hotKey = GlobalHotKey(keyCode: kVK_Escape, modifiers: cmdKey | shiftKey) { [weak self] in
+                            MainActor.assumeIsolated { self?.showMainWindow() }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// Brings the window back from the background, or to the front if it is open.
     func showMainWindow() {
         if inBackground {
@@ -61,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             SystemMonitor.shared.start(interval: AppState.shared.updateInterval)
         }
         window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         Bench.mark("window ordered front")
     }
 

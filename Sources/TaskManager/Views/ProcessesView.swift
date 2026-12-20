@@ -48,7 +48,9 @@ struct ProcessesView: View {
                                     state: columnState
                                 )
                                 .onTapGesture(count: 2) { goToDetails(item.row.pid) }
-                                .onTapGesture { app.selectedPID = item.row.pid }
+                                // Simultaneous, so a click selects at once instead of
+                                // waiting out the double-click interval (~0.3 s).
+                                .simultaneousGesture(TapGesture().onEnded { app.selectedPID = item.row.pid })
                                 .contextMenu { menu(for: item) }
                             }
                         }
@@ -146,6 +148,16 @@ struct ProcessesView: View {
 
     private func buildGroups() -> [ProcGroup] {
         let query = app.searchText.trimmingCharacters(in: .whitespaces).lowercased()
+        // Case-folded once per refresh: a localized compare inside the sort
+        // comparator ran ~1,500 times per refresh on the main thread.
+        var names: [pid_t: String] = [:]
+        func collect(_ rows: [ProcRow]) {
+            for row in rows {
+                names[row.pid] = row.displayName.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+                collect(row.children)
+            }
+        }
+        collect(monitor.processes)
 
         return [ProcKind.app, .background, .system].compactMap { kind in
             let roots = monitor.processes
@@ -153,7 +165,7 @@ struct ProcessesView: View {
                 .compactMap { filter($0, query: query) }
             guard !roots.isEmpty else { return nil }
 
-            let sorted = sortTree(roots)
+            let sorted = sortTree(roots, names: names)
             var items: [ProcessRowItem] = []
             flatten(sorted, level: 0, into: &items)
             return ProcGroup(kind: kind, count: roots.count, items: items)
@@ -173,44 +185,51 @@ struct ProcessesView: View {
         return copy
     }
 
-    private func sortTree(_ rows: [ProcRow]) -> [ProcRow] {
-        rows.map { row -> ProcRow in
-            var copy = row
-            copy.children = sortTree(row.children)
-            return copy
-        }
-        // Equal values (most GPU and idle CPU cells) fall back to name, then PID,
-        // so rows do not swap places on every refresh.
-        .sorted { a, b in
-            if precedes(a, b) { return true }
-            if precedes(b, a) { return false }
-            let byName = a.displayName.localizedCaseInsensitiveCompare(b.displayName)
-            return byName == .orderedSame ? a.pid < b.pid : byName == .orderedAscending
-        }
+    private func sortTree(_ rows: [ProcRow], names: [pid_t: String]) -> [ProcRow] {
+        // Read the @State sort settings once; reading them inside the comparator
+        // cost a SwiftUI state lookup per comparison.
+        sortTree(rows, names: names, column: sortColumn, ascending: direction == .ascending)
     }
 
-    private func precedes(_ a: ProcRow, _ b: ProcRow) -> Bool {
-        let ascending = direction == .ascending
-        switch sortColumn {
-        case .name:
-            let order = a.displayName.localizedCaseInsensitiveCompare(b.displayName)
-            return order == (ascending ? .orderedAscending : .orderedDescending)
-        case .status:
-            return ascending ? a.status.label < b.status.label : a.status.label > b.status.label
-        case .cpu:
-            return compare(a.totalCPU, b.totalCPU, ascending)
-        case .memory:
-            return compare(Double(a.totalMemory), Double(b.totalMemory), ascending)
-        case .disk:
-            return compare(a.totalDisk, b.totalDisk, ascending)
-        case .network:
-            return compare(a.totalNetwork, b.totalNetwork, ascending)
-        case .gpu:
-            return compare(a.totalGPU, b.totalGPU, ascending)
-        case .powerUsage:
-            return compare(a.totalCPU, b.totalCPU, ascending)
-        case .powerTrend:
-            return compare(totalCPUTrend(a), totalCPUTrend(b), ascending)
+    /// Each row's sort value is computed once (subtree totals are recursive), then
+    /// indices are sorted, so the comparator never touches the large row structs.
+    private func sortTree(_ rows: [ProcRow], names: [pid_t: String], column: ProcColumn, ascending: Bool) -> [ProcRow] {
+        let children = rows.map { row -> ProcRow in
+            var copy = row
+            copy.children = sortTree(row.children, names: names, column: column, ascending: ascending)
+            return copy
+        }
+        let nameKeys = rows.map { names[$0.pid] ?? "" }
+        let textKeys: [String]? = switch column {
+        case .name: nameKeys
+        case .status: rows.map(\.status.label)
+        default: nil
+        }
+        let numberKeys: [Double] = textKeys != nil ? [] : rows.map { number(for: $0, column) }
+
+        let order = rows.indices.sorted { i, j in
+            if let textKeys, textKeys[i] != textKeys[j] {
+                return ascending ? textKeys[i] < textKeys[j] : textKeys[i] > textKeys[j]
+            }
+            if textKeys == nil, numberKeys[i] != numberKeys[j] {
+                return ascending ? numberKeys[i] < numberKeys[j] : numberKeys[i] > numberKeys[j]
+            }
+            // Equal values (most GPU and idle CPU cells) fall back to name, then
+            // PID, so rows do not swap places on every refresh.
+            return nameKeys[i] == nameKeys[j] ? rows[i].pid < rows[j].pid : nameKeys[i] < nameKeys[j]
+        }
+        return order.map { children[$0] }
+    }
+
+    private func number(for row: ProcRow, _ column: ProcColumn) -> Double {
+        switch column {
+        case .cpu, .powerUsage: row.totalCPU
+        case .memory: Double(row.totalMemory)
+        case .disk: row.totalDisk
+        case .network: row.totalNetwork
+        case .gpu: row.totalGPU
+        case .powerTrend: totalCPUTrend(row)
+        case .name, .status: 0
         }
     }
 
@@ -219,10 +238,6 @@ struct ProcessesView: View {
     private func totalCPUTrend(_ row: ProcRow) -> Double {
         ProcessPowerTrend.shared.value(for: row.pid)
             + row.children.reduce(0) { $0 + totalCPUTrend($1) }
-    }
-
-    private func compare(_ a: Double, _ b: Double, _ ascending: Bool) -> Bool {
-        a == b ? false : (ascending ? a < b : a > b)
     }
 
     private func flatten(_ rows: [ProcRow], level: Int, into items: inout [ProcessRowItem]) {

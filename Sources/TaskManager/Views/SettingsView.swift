@@ -1,5 +1,4 @@
 import AppKit
-import ServiceManagement
 import SwiftUI
 
 /// Mirrors the Windows 11 Task Manager Settings page.
@@ -12,10 +11,6 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Settings")
-                    .font(WinTheme.Typography.sectionTitle)
-                    .foregroundStyle(WinTheme.Palette.textPrimary(scheme))
-
                 SettingsSection(title: "General") {
                     SettingsRow(
                         symbol: "house",
@@ -130,13 +125,9 @@ struct SettingsView: View {
     }
 
     @State private var hotKeyWhenQuit = HotKeyLauncher.wanted
-    @State private var hotKeyError: String?
 
     private var hotKeySubtitle: String {
-        if let hotKeyError { return "macOS refused: \(hotKeyError)" }
-        if hotKeyWhenQuit, HotKeyLauncher.service.status == .requiresApproval {
-            return "Allow \u{201C}Task Manager\u{201D} in System Settings › General › Login Items."
-        }
+        if let message = state.hotKeyMessage { return message }
         return hotKeyWhenQuit
             ? "Works from any app, even after you quit Task Manager. A tiny helper waits for the keys and uses no CPU."
             : "Works only while Task Manager is open."
@@ -144,8 +135,9 @@ struct SettingsView: View {
 
     private func setHotKeyWhenQuit(_ on: Bool) {
         HotKeyLauncher.wanted = on
-        hotKeyError = HotKeyLauncher.sync()
         hotKeyWhenQuit = on
+        state.hotKeyMessage = nil
+        (NSApp.delegate as? AppDelegate)?.reconcileHotKey(enableIfDisabled: on)
     }
 
     private func detail(for speed: UpdateSpeed) -> String {

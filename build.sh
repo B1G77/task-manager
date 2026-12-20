@@ -35,7 +35,7 @@ cp "$BIN/TaskManager" "$APP/Contents/MacOS/TaskManager"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/Resources/Icon.icns" "$APP/Contents/Resources/Icon.icns"
 
-# The ⌘⇧Esc helper, registered with SMAppService.loginItem from inside the app.
+# The ⌘⇧Esc helper; the app installs it as a per-user launch agent.
 LAUNCHER="$APP/Contents/Library/LoginItems/Task Manager Launcher.app"
 mkdir -p "$LAUNCHER/Contents/MacOS"
 cp "$BIN/TaskManagerLauncher" "$LAUNCHER/Contents/MacOS/TaskManagerLauncher"

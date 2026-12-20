@@ -73,9 +73,12 @@ struct CommandBar: View {
     @State private var showingNewTask = false
 
     let title: String
+    /// Off on the Settings page, where search and task actions do nothing.
+    let showsActions: Bool
 
-    init(title: String) {
+    init(title: String, showsActions: Bool = true) {
         self.title = title
+        self.showsActions = showsActions
     }
 
     var body: some View {
@@ -88,6 +91,7 @@ struct CommandBar: View {
 
             Spacer(minLength: 12)
 
+            if showsActions {
             SearchField(text: $state.searchText)
                 .frame(minWidth: 90, maxWidth: 240)
 
@@ -123,6 +127,7 @@ struct CommandBar: View {
             }
             // Buttons keep their full labels; the search field gives way first.
             .fixedSize()
+            }
         }
         .padding(.leading, 18)
         .padding(.trailing, 12)

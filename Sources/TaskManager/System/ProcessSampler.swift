@@ -390,6 +390,25 @@ private final class RunningAppCache {
     private let lock = NSLock()
     private var apps: [pid_t: Info] = [:]
     private var refreshing = false
+    /// Set when an app launches or quits. Otherwise the list is re-read only every
+    /// few seconds (for apps that change activation policy), not on every tick.
+    private var dirty = true
+    private var lastRead: TimeInterval = 0
+    private static let maxAge: TimeInterval = 5
+    /// Main thread only. NSRunningApplication.icon is the expensive part of a read.
+    private static var iconsByPath: [String: NSImage] = [:]
+
+    private init() {
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            center.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+                guard let self else { return }
+                self.lock.lock()
+                self.dirty = true
+                self.lock.unlock()
+            }
+        }
+    }
 
     func snapshot() -> [pid_t: Info] {
         lock.lock()
@@ -398,10 +417,16 @@ private final class RunningAppCache {
     }
 
     func refreshIfNeeded() {
+        let now = ProcessInfo.processInfo.systemUptime
         lock.lock()
         let needsBlockingFirstRead = apps.isEmpty
-        let alreadyRefreshing = refreshing
-        if !alreadyRefreshing { refreshing = true }
+        let due = dirty || now - lastRead >= Self.maxAge
+        let alreadyRefreshing = refreshing || !due
+        if !alreadyRefreshing {
+            refreshing = true
+            dirty = false
+            lastRead = now
+        }
         lock.unlock()
         guard !alreadyRefreshing else { return }
 
@@ -418,6 +443,9 @@ private final class RunningAppCache {
 
     func primeNamesOnly() {
         store(Self.read(withIcons: false))
+        lock.lock()
+        dirty = true   // the first sample loads the icons
+        lock.unlock()
     }
 
     private func store(_ value: [pid_t: Info]) {
@@ -428,6 +456,14 @@ private final class RunningAppCache {
     }
 
     /// Must be called on the main thread — NSWorkspace's app list is main-only.
+    private static func cachedIcon(of app: NSRunningApplication) -> NSImage? {
+        guard let path = app.bundleURL?.path else { return app.icon }
+        if let cached = iconsByPath[path] { return cached }
+        let icon = app.icon
+        iconsByPath[path] = icon
+        return icon
+    }
+
     private static func read(withIcons: Bool = true) -> [pid_t: Info] {
         var result: [pid_t: Info] = [:]
         for app in NSWorkspace.shared.runningApplications where app.processIdentifier > 0 {
@@ -435,7 +471,7 @@ private final class RunningAppCache {
                 localizedName: app.localizedName ?? app.bundleURL?.deletingPathExtension().lastPathComponent ?? "",
                 bundlePath: app.bundleURL?.path,
                 isRegular: app.activationPolicy == .regular,
-                icon: withIcons ? app.icon : nil
+                icon: withIcons ? cachedIcon(of: app) : nil
             )
         }
         return result
