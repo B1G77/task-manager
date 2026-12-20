@@ -7,6 +7,7 @@ import Foundation
 enum Tab: String, CaseIterable, Identifiable {
     case processes = "Processes"
     case performance = "Performance"
+    case energy = "Energy"
     case appHistory = "App history"
     case startupApps = "Startup apps"
     case users = "Users"
@@ -20,6 +21,7 @@ enum Tab: String, CaseIterable, Identifiable {
         switch self {
         case .processes: return "list.bullet.rectangle"
         case .performance: return "waveform.path.ecg"
+        case .energy: return "bolt"
         case .appHistory: return "clock.arrow.circlepath"
         case .startupApps: return "power"
         case .users: return "person.2"
@@ -124,6 +126,13 @@ struct ProcRow: Identifiable, Equatable {
     /// NSImage on every 1 Hz refresh would be pure overhead.
     var icon: NSImage?
 
+    /// Energy, from the kernel's per-process energy counter (Apple Silicon).
+    /// nil when macOS does not let this user read the process (root daemons).
+    var power: Double?           // watts, over the last refresh
+    var energyUsed: Double?      // joules since Task Manager first saw the process
+    var observedFor: TimeInterval = 0
+    var wakeups: Double = 0      // idle wake-ups per second
+
     /// Child rows shown under an expanded app, as Windows nests windows/tabs.
     var children: [ProcRow] = []
 
@@ -136,11 +145,31 @@ struct ProcRow: Identifiable, Equatable {
     var totalDisk: Double { diskRate + children.reduce(0) { $0 + $1.totalDisk } }
     var totalNetwork: Double { networkRate + children.reduce(0) { $0 + $1.totalNetwork } }
     var totalGPU: Double { gpu + children.reduce(0) { $0 + $1.totalGPU } }
+    var totalPower: Double? { Self.sum(power, children.map(\.totalPower)) }
+    var totalEnergyUsed: Double? { Self.sum(energyUsed, children.map(\.totalEnergyUsed)) }
+    /// The app's energy, helpers included, over the time Task Manager has seen
+    /// the app. Helpers that have quit no longer count.
+    var totalAveragePower: Double? {
+        // The longest window in the app, so a helper's joules never count over a
+        // shorter time than the helper was seen.
+        let window = children.reduce(observedFor) { max($0, $1.totalObservedFor) }
+        guard window > 0.5, let joules = totalEnergyUsed else { return nil }
+        return joules / window
+    }
+    private var totalObservedFor: TimeInterval { children.reduce(observedFor) { max($0, $1.totalObservedFor) } }
+    var totalWakeups: Double { wakeups + children.reduce(0) { $0 + $1.totalWakeups } }
+
+    /// nil only when no value in the subtree is readable.
+    private static func sum(_ own: Double?, _ rest: [Double?]) -> Double? {
+        let known = ([own] + rest).compactMap { $0 }
+        return known.isEmpty ? nil : known.reduce(0, +)
+    }
 
     static func == (a: ProcRow, b: ProcRow) -> Bool {
         a.pid == b.pid && a.cpu == b.cpu && a.memoryBytes == b.memoryBytes
             && a.diskRate == b.diskRate && a.networkRate == b.networkRate
             && a.gpu == b.gpu && a.status == b.status && a.threads == b.threads
+            && a.power == b.power && a.wakeups == b.wakeups
             && a.children == b.children
     }
 }
@@ -169,8 +198,8 @@ enum ProcColumn: String, CaseIterable, Identifiable {
         case .disk: return 84
         case .network: return 92
         case .gpu: return 64
-        case .powerUsage: return 96
-        case .powerTrend: return 128
+        case .powerUsage: return 112
+        case .powerTrend: return 150
         }
     }
 

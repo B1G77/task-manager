@@ -129,8 +129,8 @@ struct CommandBar: View {
             .fixedSize()
             }
         }
-        .padding(.leading, 18)
-        .padding(.trailing, 12)
+        .padding(.leading, WinTheme.Metrics.contentInset)
+        .padding(.trailing, WinTheme.Metrics.panelGap)
         .frame(height: WinTheme.Metrics.commandBarHeight)
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -151,7 +151,7 @@ struct CommandBar: View {
     /// shows nothing there rather than a dead control.
     private var primaryTitle: String? {
         switch state.tab {
-        case .processes, .details, .users:
+        case .processes, .details, .users, .energy:
             return "End task"
         case .startupApps:
             guard let id = selectionBridge.selectedStartupID,
@@ -177,13 +177,13 @@ struct CommandBar: View {
         case .performance: return false
         case .startupApps: return selectionBridge.selectedStartupID != nil
         case .services: return selectionBridge.selectedServiceLabel != nil
-        case .processes, .details, .users: return state.selectedPID != nil
+        case .processes, .details, .users, .energy: return state.selectedPID != nil
         }
     }
 
     private func invokePrimary() {
         switch state.tab {
-        case .processes, .details, .users:
+        case .processes, .details, .users, .energy:
             guard let pid = state.selectedPID else { return }
             TaskCommands.endTask(pid: pid, in: NSApp.keyWindow)
         case .startupApps, .services, .appHistory:

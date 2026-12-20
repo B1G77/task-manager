@@ -28,6 +28,12 @@ final class ProcessSampler {
         var cpuNanos: UInt64
         var diskBytes: UInt64
         var timestamp: TimeInterval
+        /// Tells a recycled pid from the process that had it before.
+        var started: Date
+        var energy: UInt64?
+        var wakeups: UInt64?
+        /// The first readable energy sample, for the average since Task Manager saw the process.
+        var energyBaseline: (energy: UInt64, time: TimeInterval)?
     }
 
     private var staticInfo: [pid_t: StaticInfo] = [:]
@@ -102,15 +108,23 @@ final class ProcessSampler {
             // over-counts shared pages. Fall back only if rusage is denied.
             var memory = gotTask ? taskInfo.pti_resident_size : 0
             var diskBytes: UInt64 = 0
+            var energy: UInt64?          // nanojoules since the process started
+            var wakeupCount: UInt64?
             if let usage = Self.rusage(pid) {
                 memory = usage.ri_phys_footprint
                 diskBytes = usage.ri_diskio_bytesread &+ usage.ri_diskio_byteswritten
+                energy = usage.ri_energy_nj
+                wakeupCount = usage.ri_pkg_idle_wkups &+ usage.ri_interrupt_wkups
             }
 
             // First sighting of a pid has no baseline, so its rates read 0.
             var cpuPercent = 0.0
             var diskRate = 0.0
-            if let prev = deltas[pid] {
+            var power: Double?
+            var wakeups = 0.0
+            // A recycled pid is a new process: drop the old one's baselines.
+            let previous = deltas[pid].flatMap { $0.started == started ? $0 : nil }
+            if let prev = previous {
                 let elapsed = nowMono - prev.timestamp
                 if elapsed > 0.01 {
                     if cpuNanos > prev.cpuNanos {
@@ -123,9 +137,27 @@ final class ProcessSampler {
                     if diskBytes > prev.diskBytes {
                         diskRate = Double(diskBytes - prev.diskBytes) / elapsed
                     }
+                    if let energy, let before = prev.energy, energy >= before {
+                        power = Double(energy - before) / 1e9 / elapsed
+                    }
+                    if let count = wakeupCount, let before = prev.wakeups, count >= before {
+                        wakeups = Double(count - before) / elapsed
+                    }
                 }
             }
-            deltas[pid] = Deltas(cpuNanos: cpuNanos, diskBytes: diskBytes, timestamp: nowMono)
+            // The energy baseline starts at the first readable sample and restarts
+            // if the counter ever goes backwards.
+            var baseline = previous?.energyBaseline
+            if let energy {
+                if baseline == nil || energy < (previous?.energy ?? 0) { baseline = (energy, nowMono) }
+            } else {
+                baseline = nil
+            }
+            deltas[pid] = Deltas(
+                cpuNanos: cpuNanos, diskBytes: diskBytes, timestamp: nowMono,
+                started: started, energy: energy, wakeups: wakeupCount,
+                energyBaseline: baseline
+            )
             ProcessPowerTrend.shared.update(pid: pid, cpuPercent: cpuPercent)
 
             let app = apps[pid]
@@ -159,7 +191,11 @@ final class ProcessSampler {
                 threads: threads,
                 handles: Self.openFileDescriptors(pid),
                 startTime: info.startTime,
-                icon: app.flatMap { icon(for: $0) } ?? fallbackIcon(forPath: info.path)
+                icon: app.flatMap { icon(for: $0) } ?? fallbackIcon(forPath: info.path),
+                power: power,
+                energyUsed: zip2(energy, baseline).map { Double($0 - $1.energy) / 1e9 },
+                observedFor: baseline.map { nowMono - $0.time } ?? 0,
+                wakeups: wakeups
             )
         }
 
@@ -331,11 +367,11 @@ final class ProcessSampler {
         }
     }
 
-    private static func rusage(_ pid: pid_t) -> rusage_info_v4? {
-        var info = rusage_info_v4()
+    private static func rusage(_ pid: pid_t) -> rusage_info_v6? {
+        var info = rusage_info_v6()
         let ok = withUnsafeMutablePointer(to: &info) { ptr -> Int32 in
             ptr.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
-                proc_pid_rusage(pid, RUSAGE_INFO_V4, $0)
+                proc_pid_rusage(pid, RUSAGE_INFO_V6, $0)
             }
         }
         return ok == 0 ? info : nil
@@ -702,4 +738,9 @@ final class ProcessPowerTrend {
             averages = averages.filter { live.contains($0.key) }
         }
     }
+}
+
+private func zip2<A, B>(_ a: A?, _ b: B?) -> (A, B)? {
+    guard let a, let b else { return nil }
+    return (a, b)
 }

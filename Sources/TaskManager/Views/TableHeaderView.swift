@@ -58,8 +58,10 @@ struct TableScroller<Content: View>: View {
         GeometryReader { geo in
             ScrollView(.horizontal) {
                 content()
+                    // Keeps the first and last columns off the panel's edges.
+                    .padding(.horizontal, WinTheme.Metrics.tableInset)
                     .frame(
-                        width: max(geo.size.width, minimumWidth),
+                        width: max(geo.size.width, minimumWidth + 2 * WinTheme.Metrics.tableInset),
                         height: geo.size.height,
                         alignment: .leading
                     )

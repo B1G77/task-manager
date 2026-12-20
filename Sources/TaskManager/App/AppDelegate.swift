@@ -12,7 +12,7 @@ extension Notification.Name {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSWindowDelegate {
 
-    private var window: NSWindow!
+    private var window: TwoSizeWindow!
     private var cancellables: Set<AnyCancellable> = []
     private var hotKey: GlobalHotKey?
     /// A newer reconcileHotKey() call makes the callbacks of older ones stale.
@@ -98,10 +98,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
 
     // MARK: - Window
 
+    /// The window has two designed sizes and nothing in between. The green
+    /// button switches them. Small shows the sidebar as icons so every
+    /// Processes column still fits.
+    enum WindowSize: String {
+        case small, large
+
+        var preferred: NSSize {
+            self == .large ? NSSize(width: 1360, height: 840) : NSSize(width: 1120, height: 720)
+        }
+
+        static var current: WindowSize {
+            get { UserDefaults.standard.string(forKey: "windowSize").flatMap(WindowSize.init) ?? .large }
+            set { UserDefaults.standard.set(newValue.rawValue, forKey: "windowSize") }
+        }
+    }
+
+    /// The current mode's size, shrunk to fit a smaller screen.
+    static func windowSize(on screen: NSScreen?) -> NSSize {
+        let preferred = WindowSize.current.preferred
+        guard let visible = (screen ?? NSScreen.main)?.visibleFrame.size else { return preferred }
+        return NSSize(width: min(preferred.width, visible.width - 40), height: min(preferred.height, visible.height - 40))
+    }
+
+    @objc func toggleWindowSize() {
+        WindowSize.current = WindowSize.current == .large ? .small : .large
+        AppState.shared.sidebarExpanded = WindowSize.current == .large
+        applyWindowSize(animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    }
+
+    /// Sizes the window for its screen, keeps its top-left corner, and pulls it
+    /// back inside the screen if it would overflow.
+    private func applyWindowSize(animate: Bool) {
+        let size = Self.windowSize(on: window.screen)
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
+        frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
+        if let visible = (window.screen ?? NSScreen.main)?.visibleFrame {
+            frame.origin.x = min(max(frame.minX, visible.minX), visible.maxX - frame.width)
+            frame.origin.y = min(max(frame.minY, visible.minY), visible.maxY - frame.height)
+        }
+        window.lockContentSize(size, resize: false)
+        guard frame != window.frame else { return }
+        window.setFrame(frame, display: true, animate: animate)
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) {
+        applyWindowSize(animate: false)
+    }
+
     private func buildWindow() {
-        // Wide enough for the table and the inspector side by side.
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1240, height: 760),
+        // Two designed sizes, switched by the green button; no free resizing.
+        let window = TwoSizeWindow(
+            contentRect: NSRect(origin: .zero, size: Self.windowSize(on: NSScreen.main)),
+            // .resizable keeps the green button active; the locked min/max size
+            // stops the edges from resizing.
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -114,15 +164,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         // the table headers and moves the window instead of resizing the column. The
         // transparent titlebar still drags the window normally.
         window.isMovableByWindowBackground = false
-        window.minSize = NSSize(width: 640, height: 400)
+        window.collectionBehavior.formUnion([.fullScreenNone, .fullScreenDisallowsTiling])
+        AppState.shared.sidebarExpanded = WindowSize.current == .large
+        window.onZoom = { [weak self] in self?.toggleWindowSize() }
         window.contentView = NSHostingView(rootView: RootView())
         window.setFrameAutosaveName("TaskManagerMainWindow")
         window.center()
+        // Restores the last position only; an older build may have saved another size.
         window.setFrameUsingName("TaskManagerMainWindow")
         window.level = AppState.shared.alwaysOnTop ? .floating : .normal
         window.isReleasedWhenClosed = false
         window.delegate = self
         self.window = window
+        applyWindowSize(animate: false)
         #if DEBUG
         DebugSnapshot.scheduleIfRequested(window: window)
         #endif
@@ -183,7 +237,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         let windowItem = NSMenuItem()
         let windowMenu = NSMenu(title: "Window")
         windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        windowMenu.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        windowMenu.addItem(withTitle: "Switch Window Size", action: #selector(toggleWindowSize), keyEquivalent: "")
         windowMenu.addItem(.separator())
         windowMenu.addItem(withTitle: "Always on Top", action: #selector(toggleAlwaysOnTop), keyEquivalent: "")
         windowMenu.addItem(.separator())
@@ -234,6 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
 
     @objc private func refreshNow() {
         SystemMonitor.shared.refreshNow()
+        NotificationCenter.default.post(name: .energyRefreshRequested, object: nil)
     }
 
     @objc private func setUpdateSpeed(_ sender: NSMenuItem) {
@@ -307,5 +362,18 @@ enum UpdateSpeed: CaseIterable, Equatable {
     static var current: UpdateSpeed {
         if AppState.shared.isPaused { return .paused }
         return allCases.first { $0.interval == AppState.shared.updateInterval } ?? .normal
+    }
+}
+
+/// A window with only the app's two sizes: the green button switches them,
+/// and the edges do not resize.
+final class TwoSizeWindow: NSWindow {
+    var onZoom: (() -> Void)?
+    override func zoom(_ sender: Any?) { onZoom?() }
+
+    func lockContentSize(_ size: NSSize, resize: Bool = true) {
+        contentMinSize = size
+        contentMaxSize = size
+        if resize { setContentSize(size) }
     }
 }

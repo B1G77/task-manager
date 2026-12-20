@@ -265,7 +265,7 @@ struct InspectorView: View {
 
     private var currentTarget: Target? {
         switch state.tab {
-        case .processes, .details, .users:
+        case .processes, .details, .users, .energy:
             guard let pid = state.selectedPID,
                   let row = DetailsView.flatten(monitor.processes).first(where: { $0.pid == pid })
             else { return nil }

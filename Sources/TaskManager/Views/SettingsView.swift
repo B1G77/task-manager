@@ -82,14 +82,14 @@ struct SettingsView: View {
                     SettingsRow(
                         symbol: "macwindow",
                         title: "Window position",
-                        subtitle: "Task Manager reopens at its last size and position."
+                        subtitle: "The green window button switches between a large and a small size. Reset moves the window back to the center."
                     ) {
                         Button("Reset") {
                             UserDefaults.standard.removeObject(
                                 forKey: "NSWindow Frame TaskManagerMainWindow"
                             )
                             if let window = NSApp.windows.first {
-                                window.setContentSize(NSSize(width: 1024, height: 700))
+                                window.setContentSize(AppDelegate.windowSize(on: window.screen))
                                 window.center()
                             }
                         }
@@ -113,10 +113,12 @@ struct SettingsView: View {
                     .padding(.vertical, 6)
                 }
             }
-            .padding(20)
+            .padding(.vertical, 20)
+            .padding(.horizontal, WinTheme.Metrics.contentInset)
+            // A readable column, centered like the System Settings pane.
             .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// A SwiftPM executable ships no Info.plist, so fall back to a constant.

@@ -18,7 +18,7 @@ struct RootView: View {
     init() {}
 
     var body: some View {
-        HStack(spacing: WinTheme.Metrics.cellPadding) {
+        HStack(spacing: WinTheme.Metrics.panelGap) {
             Sidebar(showingSettings: $showingSettings)
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
@@ -32,15 +32,23 @@ struct RootView: View {
                 RoundedRectangle(cornerRadius: WinTheme.Metrics.cardCornerRadius, style: .continuous)
                     .strokeBorder(WinTheme.Palette.border(scheme), lineWidth: 1)
             )
-
-            if state.showInspector {
-                InspectorView()
-                    .frame(width: 320)
-                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            // The inspector floats over the table's right side, so the window keeps
+            // its one size and no column is squeezed out.
+            .overlay(alignment: .trailing) {
+                // Settings has no inspector button, so the panel must not cover it.
+                if state.showInspector && !showingSettings {
+                    InspectorView()
+                        .frame(width: 320)
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .shadow(color: .black.opacity(0.35), radius: 24, x: -4, y: 8)
+                        .padding(.vertical, 10)
+                        .padding(.trailing, 10)
+                        .padding(.top, WinTheme.Metrics.commandBarHeight)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
             }
         }
-        .padding(WinTheme.Metrics.cellPadding)
+        .padding(WinTheme.Metrics.panelGap)
         .animation(reduceMotion ? nil : .spring(duration: 0.32, bounce: 0.12), value: state.showInspector)
         .background { Backdrop().ignoresSafeArea() }
         .frame(minWidth: 640, minHeight: 400)
@@ -60,6 +68,7 @@ struct RootView: View {
             switch state.tab {
             case .processes: ProcessesView()
             case .performance: PerformanceView()
+            case .energy: EnergyView()
             case .appHistory: AppHistoryView()
             case .startupApps: StartupView()
             case .users: UsersView()

@@ -74,6 +74,12 @@ enum WinTheme {
         static let cardCornerRadius: CGFloat = 16
         static let cellPadding: CGFloat = 10
         static let indentPerLevel: CGFloat = 16
+        /// Space around and between the floating panels, as in System Settings.
+        static let panelGap: CGFloat = 16
+        /// Leading and trailing margin inside the content panel.
+        static let contentInset: CGFloat = 24
+        /// Extra margin that keeps table columns off the panel's edges.
+        static let tableInset: CGFloat = 12
     }
 
     enum Typography {
